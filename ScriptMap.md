@@ -1,6 +1,6 @@
 # Script Map — Jump High
 
-My game has four parts: **data**, **game**, **save**, **sound**. Data says the numbers, game uses them, save remembers progress, sound makes every action heard.
+My game has five parts: **data**, **game**, **save**, **sound**, **juice**. Data says the numbers, game uses them, save remembers progress, sound makes every action heard.
 
 ## 1. Data (no numbers in code)
 
@@ -100,3 +100,23 @@ VolumeSlider ── SaveSystem.Settings -> AudioManager.ApplyVolumes -> mixer Mu
 | Movement / Health / enemies / Boss / LevelRunner | AudioManager | play a sound event |
 | PauseMenu | AudioManager | Paused snapshot |
 | AudioManager | SoundLibrary, AudioMixer, GameConfig | clips, groups, which scene is a level |
+
+
+## 5. Juice (Week 13)
+
+```
+EnemyHealth / Health / Movement / Heart / Shooter / LevelRunner
+        │  Juice.Play(FxEvent.X, position)      "what happened, where"
+        ▼
+Juice + JuiceRunner (one for the whole game, DontDestroyOnLoad)
+ ├── JuiceConfig (Resources)  per event: particle prefab, shake, hit stop, pool size
+ ├── particle pool            copies made once at start, reused (no Instantiate in play)
+ ├── shake  ── trauma ── CameraFollow adds Juice.ShakeOffset / ShakeRoll in LateUpdate
+ ├── hit stop ── timeScale 0.02 for ~0.05 s, real-time timer, always back to 1
+ ├── Volume weight ── JuiceProfile: Bloom, Color Adjustments, Vignette, Tonemapping
+ └── FPS counter (bottom middle) + J key / Pause > Effects = before/after
+EnemyHealth ── HitFlash ── MaterialPropertyBlock _FlashAmount ── HitFlashLit Shader Graph
+```
+
+- Gameplay scripts do not know about particles or the camera. They only report the moment.
+- Shake and hit stop use **unscaled** time, so they still run while the game is frozen.
