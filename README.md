@@ -1,128 +1,125 @@
 # Jump High
 
-A 3D mobile action game made in Unity 6 for Game Development Fundamentals (Narxoz University).
+A 3D mobile action game made in Unity 6 (6000.6.0f1, URP) for Android, landscape.
+An escaped prisoner fights through abandoned places full of zombies: kill every monster in the stage
+to open the exit door, jump over pits and moving obstacles, and finally defeat the demon boss.
 
-Fight your way through abandoned places full of monsters. In every stage you must **kill all the monsters**,
-then the exit door opens. On the way you jump over barriers, pits, spinning pipes and sliding blocks,
-and avoid toxic pools, broken glass and falling debris. The last stage is a demon boss.
+Course project: Game Development Fundamentals, Narxoz University (weeks 8–13).
+Author: Akzhol Nurtai.
 
-- **Engine:** Unity 6000.6.0f1 (URP), Input System 1.20.1, AI Navigation (NavMesh)
-- **Platform:** Android (APK), landscape
-- **Scenes:** MainMenu → Stage1 → Stage2 → Stage3 → Stage4 → Stage5 (boss) → Win
-- **Author:** Akzhol Nurtai
+## Screens
+- **Main Menu**: title, Play, Settings, How to play, Quit
+- **Level Select**: locked / unlocked stages, best score, Reset progress (with a confirm window)
+- **Settings**: player name, colour, Music and SFX sliders, fullscreen
+- **HUD**: hearts, skull + monsters left, timer, pause button, joystick, JUMP and FIRE, FPS counter
+- **Pause**: Resume, Restart, Menu, Effects ON / OFF (time stops, music gets quiet and muffled)
+- **Win**: Victory, Menu
 
-## How to play
+## Mobile UI
+- Canvas Scaler: Scale With Screen Size, 1920 × 1080, Match = 1 (landscape)
+- Every element anchored to its corner / edge / centre; full-screen panels stretched
+- Buttons and text inside a SafeArea panel (`Assets/Script/SafeArea.cs`)
+- Big touch targets (buttons 120 px high or more)
+- **RK2 → Build Mobile UI** re-applies the layout to all scenes
 
-| Phone | Keyboard | Action |
-|---|---|---|
-| Joystick (bottom left) | WASD / arrows | Move |
-| Swipe on the screen | Mouse | Turn the camera |
-| FIRE | Right mouse button | Shoot (where the camera looks) |
-| JUMP | Space | Jump |
-| II (top right) | Esc | Pause |
+## How to run
+1. Open the folder in Unity Hub (Unity 6000.6.0f1).
+2. Open `Assets/Scenes/MainMenu.unity` and press Play.
+3. Android build: **Week10 → Build Android APK** → `D:/unity/Builds/JumpHigh.apk`.
 
-HUD: hearts (top left), skull + monsters left, timer, pause button.
-Coins give extra score. Hearts sometimes fall from the ceiling and heal you.
+## Controls
+| Control | Action |
+|---|---|
+| Joystick (bottom-left) / WASD, arrows | Move |
+| Swipe on the screen / mouse | Turn the camera |
+| FIRE / right mouse button | Shoot (where the camera looks) |
+| JUMP / Space | Jump |
+| II (top-right) / Esc | Pause |
+| Pause → Effects / J | Effects ON / OFF |
 
-## Stages (easy → hard)
+## Stages
+| # | Stage | Scene | Monsters | Obstacles | Time |
+|---|---|---|---|---|---|
+| 1 | Dead Street | Stage1 | 3 Ghouls | barriers, crates, sliding block, spinning pipe, chemical spill | 150 s |
+| 2 | Rust Factory | Stage2 | 4 Ghouls, 2 Spitters | chemical spills, 2 spinning pipes, sliding block, raised floor, falling debris | 200 s |
+| 3 | Metro Tunnel | Stage3 | 3 Ghouls, 2 Spitters, 1 Brute | pits (fall = death), plank bridge, sliding block, spinning pipe, darkness | 220 s |
+| 4 | Ghost Hospital | Stage4 | 5 Ghouls, 3 Spitters, 2 Brutes | rooms with one door, glass spikes, chemical spills, 2 sliding blocks | 260 s |
+| 5 | Monster Lair | Stage5 | demon boss + 2 Ghouls | fireball fans, falling rocks | 300 s |
 
-| # | Stage | Monsters | Obstacles | Time |
+Coins give extra score, hearts fall from the ceiling and heal you.
+**Monsters → 1. Build 5 stages** builds the stage scenes, monster prefabs, stage data, NavMesh and Build Settings.
+
+## Monsters (week 10)
+| Monster | Looks like | AI | Attack | Warning |
 |---|---|---|---|---|
-| 1 | Dead Street | 3 Ghouls | barriers, crates, 1 sliding block, 1 spinning pipe, toxic pool | 150 s |
-| 2 | Rust Factory | 4 Ghouls, 2 Spitters | toxic pools, 2 spinning pipes, sliding block, raised floor, falling debris | 200 s |
-| 3 | Metro Tunnel | 3 Ghouls, 2 Spitters, 1 Brute | pits (fall = death), plank bridge, sliding block, spinning pipe, darkness | 220 s |
-| 4 | Ghost Hospital | 5 Ghouls, 3 Spitters, 2 Brutes | rooms with one door, glass spikes, toxic, 2 sliding blocks, spinning pipe | 260 s |
-| 5 | Monster Lair | demon boss + 2 Ghouls | fireball fans, falling rocks | 300 s |
+| Ghoul | Walker zombie | Patroller: patrol → chase → attack | hits up close | stops, turns red, wind-up sound |
+| Spitter | Bloater zombie | Shooter: keep distance → aim → cooldown | spits toxic goo | red aim line + wind-up sound |
+| Brute | Tank zombie | Charger: wind-up → dash → stunned | charges in a straight line | red lane on the floor + wind-up sound |
+| Demon boss | | Boss | fireball fans, rocks from the sky | growl 0.6 s before, red mark under the rock |
 
-## Monsters
+Monsters see with distance → angle → raycast, walk on a NavMesh and never use the "Enemy" tag.
 
-| Monster | AI (Week 10) | How it attacks | Warning before the attack |
-|---|---|---|---|
-| **Ghoul** | Patroller | walks, sees you, chases, hits up close | stops, turns red, wind-up sound |
-| **Spitter** | Shooter | keeps its distance and spits | red aim line + wind-up sound |
-| **Brute** | Charger | charges in a straight line | red lane on the floor + wind-up sound |
-| **Demon boss** | Boss | fireball fans, rocks from the sky | growl 0.6 s before the fan, red mark under the rock |
+## Data and saves (week 11)
+- Balance numbers live in `Assets/Data` (PlayerStats, ItemValues, BossStats, `Monsters/*`), not in scripts
+- Stages: `Assets/Data/Stages/Stage_01..05` (LevelData), all linked from `Assets/Resources/GameConfig`; one LevelRunner builds any stage from its asset
+- Progress + settings: `save.json` in `Application.persistentDataPath` (JsonUtility, written to `save.tmp` first, broken file → `save.broken.json` + defaults)
+- Saved when a stage is cleared, when settings change, on pause / quit and when the app goes to background
+- **Week11 → Save file → Open folder / Print / Break it / Delete it**
 
-A shot-dead monster falls over backwards, lies for a moment and sinks into the floor.
-
-## Project map
-
-| Folder | What is inside |
-|---|---|
-| `Assets/Script` | game code: `Movement`, `Health`, `Shooter`, `Boss`, `Enemies/`, `Level/`, `Save/`, `Audio/`, `World/` |
-| `Assets/Data` | all balance numbers (ScriptableObjects): player, items, boss, `Monsters/`, `Stages/` |
-| `Assets/Resources` | `GameConfig` (knows every data asset), `SoundLibrary` (every sound) |
-| `Assets/Audio` | `MainMixer`, music, sound effects |
-| `Assets/Scenes/Stages` | Stage1–5 (built by the tool below) |
-| `Assets/Editor` | editor tools (menus below) |
-| `Tools` | Python scripts that made my own sounds and the skull icon |
-| `Docs` | GDD, stage screenshots |
-
-How the scripts talk to each other: **`ScriptMap.md`**.
-
-## Editor tools (Unity menu bar)
-
-| Menu | What it does |
-|---|---|
-| **Monsters → 1. Build 5 stages** | builds the 5 stage scenes, monster prefabs, stage data, NavMesh, Build Settings |
-| **Week12 → 1. Setup Sound Pass** / **2. Check** / **Open Audio Mixer** | sound setup, checklist, mixer window |
-| **Week11 → Save file → …** | open / print / break / delete `save.json` |
-| **Week10 → Build Android APK** | makes the APK |
-| **RK2 → Build Mobile UI** | phone HUD and menus |
-
-The old levels (Level1, Level2, Level3_Boss, Level_Enemies) are still in the project but not in the build.
-
-## Save file
-
-`save.json` in `Application.persistentDataPath` (JsonUtility, never BinaryFormatter): unlocked stages, best scores,
-coins, deaths and settings (name, music on/off, **Music and SFX volume**). A broken file is kept as
-`save.broken.json` and the game starts with defaults.
-
-## Sound (Assignment 12: Sound Pass)
-
-- **AudioMixer** `Assets/Audio/MainMixer`: **Master** → **Music** → Soundtrack, **Master** → **SFX**. Every AudioSource is routed.
-- **Snapshots:** Normal and **Paused** (Soundtrack −14 dB + lowpass 700 Hz): pause makes the music quiet and muffled.
-- **12 sound events:** jump, hurt, pickup (coin), heal, shoot, enemy wind-up, boss wind-up, enemy hit, death, UI click, win, lose.
-- **Wind-up first:** every monster attack plays its wind-up sound at the start of the wind-up, so you hear it before it lands.
-- **2 music tracks:** menu and level, 1 s crossfade; the music does not restart when a stage reloads.
-- **Settings:** Music and SFX sliders in decibels (`Log10(value) × 20`), saved in `save.json`.
-- **Variation:** random pitch 0.92–1.08 and 2 clips for jump, hurt, coin, wind-up, enemy hit.
-
-Code: `Assets/Script/Audio/` (`AudioManager`, `SoundLibrary`, `VolumeSlider`, `ClickSound`).
+## Sound (week 12)
+- AudioMixer `Assets/Audio/MainMixer`: Master → Music → Soundtrack, Master → SFX; snapshots **Normal** and **Paused** (Soundtrack −14 dB + lowpass 700 Hz)
+- Every AudioSource goes to a mixer group; music is played only by AudioManager (1 s crossfade, no restart between stages)
+- 12 sound events, random pitch 0.92–1.08 and 2 clips for the common ones
+- Monster attacks are heard before they land: wind-up sound at the start of the wind-up
+- Settings: Music and SFX sliders in dB (Log10 × 20), saved in `save.json`
+- All clips and volumes in `Assets/Resources/SoundLibrary.asset`
+- **Week12 → 1. Setup Sound Pass**, **Week12 → 2. Check**, **Week12 → Open Audio Mixer**
 
 ### Sound sources and licenses
 
-| File (`Assets/Audio/...`) | Used for | Source | License |
-|---|---|---|---|
-| `Music/tatamusic-game-game-music-599001.mp3` | level music | Pixabay, "Game Music" by tatamusic | Pixabay Content License |
-| `Music/menu_theme.wav` | menu + win music | own, `Tools/make_sounds.py` | own work, CC0 |
-| `SFX/freesound_community-072782_bullet-39717.mp3` | player shot | Pixabay, freesound_community | Pixabay Content License |
-| `SFX/freesound_community-084373_heal-36672.mp3` | heal | Pixabay, freesound_community | Pixabay Content License |
-| `SFX/freesound_community-breaking-small-bone-finger-88085.mp3` | player hurt (variant 1) | Pixabay, freesound_community | Pixabay Content License |
-| `SFX/lost-money-on-the-game-account.mp3` | coin pickup (variant 1) | Pixabay | Pixabay Content License |
-| `SFX/jump.wav`, `SFX/win.wav` | jump (variant 1), win | own, generated by script | own work, CC0 |
-| `SFX/jump_2.wav`, `coin_2.wav`, `hurt_2.wav` | second variants | own, `Tools/make_sounds.py` | own work, CC0 |
-| `SFX/enemy_windup_1.wav`, `enemy_windup_2.wav` | monster wind-up | own, `Tools/make_sounds.py` | own work, CC0 |
-| `SFX/boss_windup.wav` | boss wind-up | own, `Tools/make_sounds.py` | own work, CC0 |
-| `SFX/enemy_hit_1.wav`, `enemy_hit_2.wav` | monster / boss hit | own, `Tools/make_sounds.py` | own work, CC0 |
-| `SFX/enemy_death.wav` | monster / boss death | own, `Tools/make_sounds.py` | own work, CC0 |
-| `SFX/ui_click.wav` | every button | own, `Tools/make_sounds.py` | own work, CC0 |
-| `SFX/lose.wav` | death / time up | own, `Tools/make_sounds.py` | own work, CC0 |
+**Made by me (CC0).** Synthesised from sine / square / triangle waves and noise by `Tools/make_sounds.py` (same result every run):
 
-My own sounds are made only from sine / square / triangle waves and noise; `py Tools/make_sounds.py` makes them
-again (same result every time). Pixabay Content License: free to use in games, no attribution needed,
-the sound itself may not be sold on its own.
+| File | Used for |
+|---|---|
+| `Assets/Audio/Music/menu_theme.wav` | menu + win music |
+| `Assets/Audio/SFX/jump.wav`, `jump_2.wav` | jump |
+| `Assets/Audio/SFX/coin_2.wav`, `hurt_2.wav` | second coin / hurt clip (variation) |
+| `Assets/Audio/SFX/enemy_windup_1.wav`, `enemy_windup_2.wav` | monster wind-up |
+| `Assets/Audio/SFX/boss_windup.wav` | boss wind-up |
+| `Assets/Audio/SFX/enemy_hit_1.wav`, `enemy_hit_2.wav` | monster / boss hit |
+| `Assets/Audio/SFX/enemy_death.wav` | monster / boss death |
+| `Assets/Audio/SFX/ui_click.wav` | every button |
+| `Assets/Audio/SFX/win.wav`, `lose.wav` | win, death / time up |
+
+**Downloaded from [Pixabay](https://pixabay.com/sound-effects/)** under the [Pixabay Content License](https://pixabay.com/service/license-summary/) (free to use in games, no attribution required):
+
+| File | Author on Pixabay | Used for |
+|---|---|---|
+| `Assets/Audio/Music/tatamusic-game-game-music-599001.mp3` | tatamusic | level music |
+| `Assets/Audio/SFX/freesound_community-072782_bullet-39717.mp3` | freesound_community | player shot |
+| `Assets/Audio/SFX/freesound_community-084373_heal-36672.mp3` | freesound_community | heal |
+| `Assets/Audio/SFX/freesound_community-breaking-small-bone-finger-88085.mp3` | freesound_community | player hurt |
+| `Assets/Audio/SFX/lost-money-on-the-game-account.mp3` | freesound_community | coin pickup |
+
+## Juice (week 13)
+- Particles on 9 events: monster hit (sparks), monster death (goo + flash), player hurt, coin, heart heal, jump and landing dust, win (confetti), muzzle flash — prefabs in `Assets/Prefabs/FX`, pooled by `Assets/Script/Juice/Juice.cs`
+- Shader Graph `Assets/Shaders/HitFlashLit.shadergraph` (URP Lit): white hit flash on every monster and the boss (MaterialPropertyBlock, no new material per hit); made by `Tools/make_hitflash_graph.py`
+- Post-processing: Global Volume in every stage → `Assets/Settings/JuiceProfile` (Bloom, Color Adjustments, Vignette, Tonemapping Neutral)
+- Screen shake (trauma²) on hits, deaths and player hurt; hit stop 0.045–0.12 s that always returns `Time.timeScale` to 1
+- All numbers in `Assets/Resources/JuiceConfig.asset`
+- On-screen FPS counter (bottom centre); **J** or Pause → **Effects ON / OFF** for the before/after video
+- **Week13 → 1. Setup Juice Pass**, **Week13 → 2. Check**, **Week13 → 3. Restyle**, **Week13 → Build Development APK (Profiler)**
 
 ## Other assets
-
 | Asset | Source | License |
 |---|---|---|
 | Hero model, Idle / Run / Jump animations | Mixamo (Adobe) | free to use in games |
-| Monster and stage models | made from Unity primitives by `MonsterStagesSetup.cs` | own work |
-| Skull HUD icon (`Assets/Textures/SkullIcon.png`) | own, `Tools/make_skull_icon.py` | own work, CC0 |
+| Monsters and stages | built from Unity primitives by `MonsterStagesSetup.cs` | own work |
+| Particle textures, skull HUD icon | own (`Week13Setup.cs`, `Tools/make_skull_icon.py`) | own work, CC0 |
 | Font LiberationSans | TextMesh Pro | SIL Open Font License |
 
-## AI use
-
-AI tools (Claude Code) helped with this project. What I asked, what the agent got wrong and what I changed
-is in **`DECISIONS.md`** (weeks 10–12) and `AI_LOG.txt` (weeks 8–9).
+## Docs
+- Game Design Document: [Docs/Jump High - GDD.pdf](Docs/Jump%20High%20-%20GDD.pdf)
+- Stage screenshots: [Docs/Stages](Docs/Stages)
+- Script map: [ScriptMap.md](ScriptMap.md)
+- AI use: [DECISIONS.md](DECISIONS.md) (weeks 10–13), [AI_LOG.txt](AI_LOG.txt) (weeks 8–9)
