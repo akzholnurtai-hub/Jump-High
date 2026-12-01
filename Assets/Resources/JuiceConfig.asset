@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b757b40f713f42944b061343fd827454, type: 3}
+  m_Name: JuiceConfig
+  m_EditorClassIdentifier: Assembly-CSharp::JuiceConfig
+  events:
+  - evt: 0
+    prefab: {fileID: 6479104220784178038, guid: e9ebfef7f91784f41863126b11c56209, type: 3}
+    shake: 0.18
+    hitStop: 0.045
+    pool: 6
+  - evt: 1
+    prefab: {fileID: 3268901218569820412, guid: 302dc78057d970443abf4ef705a2b03e, type: 3}
+    shake: 0.45
+    hitStop: 0.09
+    pool: 3
+  - evt: 2
+    prefab: {fileID: 2971575152922177305, guid: ba55a1b6fa8d73d409f55d3fbb3174ce, type: 3}
+    shake: 0.55
+    hitStop: 0.06
+    pool: 2
+  - evt: 3
+    prefab: {fileID: 3875993487579195562, guid: f8fb8b19e8b03fc4c90e4d2d18738002, type: 3}
+    shake: 0
+    hitStop: 0
+    pool: 4
+  - evt: 4
+    prefab: {fileID: 929598098766811680, guid: 273a35438b05a4646bdd1d14e7c1b94d, type: 3}
+    shake: 0
+    hitStop: 0
+    pool: 2
+  - evt: 5
+    prefab: {fileID: 439616136451542271, guid: 6590af54137c9c44b884ddfacca4788a, type: 3}
+    shake: 0
+    hitStop: 0
+    pool: 3
+  - evt: 6
+    prefab: {fileID: 8673768781408766834, guid: 0c95db72200ae944391a5ca3d6005ccd, type: 3}
+    shake: 0.1
+    hitStop: 0
+    pool: 3
+  - evt: 7
+    prefab: {fileID: 4693398249123305789, guid: 1c63259c7a58e9c498f3146e01f2c988, type: 3}
+    shake: 0.25
+    hitStop: 0
+    pool: 1
+  - evt: 8
+    prefab: {fileID: 3919066740647419841, guid: 74e0a8249e71dba4cac5449ac15a3435, type: 3}
+    shake: 0.03
+    hitStop: 0
+    pool: 4
+  shakeMaxOffset: 0.35
+  shakeMaxRoll: 2.5
+  shakeDecay: 2.2
+  shakeFrequency: 22
+  hitStopScale: 0.02
+  hitStopMax: 0.12
+  flashTime: 0.12
+  landMinFallSpeed: 4
+  showFps: 1
+  targetFps: 60
