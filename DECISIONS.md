@@ -39,3 +39,15 @@
 2026-11-24 The boss attack had no warning sound. I added a growling sound before the attack. Now the boss makes a sound first, and then the fireballs appear.
 
 
+
+## Week 13 · Juice Pass
+
+2026-11-29 Asked Claude Code for a juice system. Code only says WHICH moment happened (`Juice.Play(FxEvent.EnemyHit, pos)`); particles, shake and hit stop for each moment are numbers in `Resources/JuiceConfig.asset`. 9 events: enemy hit, enemy death, player hurt, coin, heart, jump, landing, win, muzzle.
+2026-11-29 The first hit stop idea was `Time.timeScale = 0`. But 0 means "paused" in my game: CameraFollow frees the cursor and Movement ignores input. Changed to 0.02, and time goes back to 1 only if it is still 0.02, so pausing during a hit stop does not unpause the game. `OnDisable` also gives time back.
+2026-11-29 Hit flash: a Shader Graph (`Shaders/HitFlashLit`) with `_FlashAmount`, set with a MaterialPropertyBlock, not a new material per hit. Checked it next to URP Lit: the monsters look exactly the same when not hit.
+2026-11-29 First screenshots: the gold coin sparkle looked green (HDR color 2.2 was clipped to yellow-green), the death goo was dark green on a dark floor and could not be seen. Gold intensity 2.2 → 1.15, goo colors made lighter, all bursts a bit bigger.
+2026-11-29 The new "Effects" button was copied under "Menu" and stuck out of the pause card by 20 px. The setup tool now makes the card 60 px taller. Effects ON/OFF is not saved on purpose, so the game always starts with effects on.
+2026-11-29 Stage 2 (Rust Factory): one Ghoul was stuck inside the big Raised Floor block in the middle. Its spawn and patrol points were at y 0, but the block is 2.4 m high. Moved them to y 2.4 (on top of the block) in `Stage_02.asset` and in `MonsterStagesSetup`, so a rebuild keeps the fix.
+2026-11-29 Restyle (`Week13 > 3. Restyle`): the flat green toxic pools became chemical spills (leaking barrels, glossy puddle, stain, low fumes, bubbles) in the same place with the same damage. The stain first showed as a bright silver ring because it was too glossy: smoothness 0.55 → 0.1.
+2026-11-29 Player got a prison outfit (orange jumpsuit, dark shoes, no hat). The agent first dressed the Stage 5 boss too, because it uses the same Hero model. Fixed: only the model under `Movement` is dressed, and the boss got its Boss_Mat back.
+2026-11-29 Zombies redesigned from primitives: Walker (Ghoul, arms reaching forward, torn shirt, ribs), Bloater (Spitter, walks now, toxic boils, spits from the mouth), Tank (Brute, walks on its fists, bone spikes). All their materials use HitFlashLit, so the hit flash still works.
