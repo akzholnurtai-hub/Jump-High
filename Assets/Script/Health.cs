@@ -47,9 +47,10 @@ public class Health : MonoBehaviour
 
         if (hp <= 0)
         {
-            GameOver();
+            GameOver();                  // the scene reloads at once: no burst that would show up in the new scene
             return;
         }
+        Juice.Play(FxEvent.PlayerHurt, transform.position + Vector3.up);   // red burst, strong shake, hit stop
         StartCoroutine(Invincibility());
     }
 

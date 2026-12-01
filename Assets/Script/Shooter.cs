@@ -52,6 +52,7 @@ public class Shooter : MonoBehaviour
     {
         Vector3 pos = transform.position + dir * MuzzleOffset;
         GameObject go = Instantiate(bulletPrefab, pos, Quaternion.LookRotation(dir));
+        Juice.Play(FxEvent.Muzzle, pos + Vector3.up * 0.1f, Quaternion.LookRotation(dir));
         Bullet b = go.GetComponent<Bullet>();
         if (b != null)
         {
