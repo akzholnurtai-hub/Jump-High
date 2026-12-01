@@ -124,6 +124,7 @@ public class LevelRunner : MonoBehaviour
 
         bool newBest = SaveSystem.CompleteLevel(level, Score, level.timeLimit - timeLeft);
         AudioManager.Play(Sfx.Win);
+        if (player != null) Juice.Play(FxEvent.Win, player.transform.position + Vector3.up * 1.5f);   // confetti
 
         string text = "LEVEL CLEAR!\nScore " + Score + (newBest ? "   NEW BEST!" : "   Best " + SaveSystem.BestScore(level.levelNumber));
         if (player != null) player.Finish(text);

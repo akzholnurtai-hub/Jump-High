@@ -9,13 +9,18 @@ public class EnemyHealth : MonoBehaviour
     const float SquashTime = 0.1f;                    // s
     static readonly Vector3 SquashScale = new Vector3(1.2f, 0.8f, 1.2f);
 
+    const float BodyHeight = 1f;                      // m, where the death burst starts (shape, not balance)
+
     EnemyStats stats;
     int hp;
     Vector3 baseScale;
+    HitFlash flash;
 
     void Awake()
     {
         baseScale = transform.localScale;
+        flash = GetComponent<HitFlash>();
+        if (flash == null) flash = gameObject.AddComponent<HitFlash>();
     }
 
     // Start, not Awake: LevelRunner gives the enemy its stats between the two.
@@ -29,16 +34,21 @@ public class EnemyHealth : MonoBehaviour
     void OnTriggerEnter(Collider other)
     {
         if (other.GetComponent<Bullet>() == null) return;
+        Vector3 hitPoint = other.ClosestPoint(transform.position + Vector3.up * BodyHeight);
         Destroy(other.gameObject);
-        TakeHit();
+        TakeHit(hitPoint, other.transform.forward);
     }
 
-    public void TakeHit()
+    public void TakeHit() { TakeHit(transform.position + Vector3.up * BodyHeight, -transform.forward); }
+
+    public void TakeHit(Vector3 hitPoint, Vector3 bulletDir)
     {
         if (hp <= 0) return;                          // already dying (two Spread bullets in one frame)
         hp--;
+        flash.Flash();                                // HitFlashLit shader: white pop
         if (hp <= 0)
         {
+            Juice.Play(FxEvent.EnemyDeath, transform.position + Vector3.up * BodyHeight);   // big burst, strong shake, longer stop
             AudioManager.PlayAt(Sfx.EnemyDeath, transform.position);
             if (stats != null && LevelRunner.Current != null) LevelRunner.Current.AddScore(stats.killScore);
             if (LevelRunner.Current != null) LevelRunner.Current.MonsterKilled();
@@ -46,6 +56,9 @@ public class EnemyHealth : MonoBehaviour
             StartCoroutine(FallAndDie());
             return;
         }
+        // sparks fly back towards the shooter
+        Quaternion back = bulletDir.sqrMagnitude > 0.001f ? Quaternion.LookRotation(-bulletDir) : Quaternion.identity;
+        Juice.Play(FxEvent.EnemyHit, hitPoint, back);
         AudioManager.PlayAt(Sfx.EnemyHit, transform.position);
         StopAllCoroutines();
         StartCoroutine(Squash());

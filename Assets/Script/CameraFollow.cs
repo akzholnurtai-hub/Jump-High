@@ -107,8 +107,9 @@ public class CameraFollow : MonoBehaviour
             Physics.SphereCast(lookPoint, 0.3f, back, out RaycastHit hit, distance, obstacleMask, QueryTriggerInteraction.Ignore))
             dist = Mathf.Max(hit.distance - 0.1f, 0.6f);
 
-        transform.position = lookPoint + back * dist;
-        transform.rotation = rot;
+        // Juice: screen shake is added on top, so the follow itself stays smooth
+        transform.position = lookPoint + back * dist + rot * Juice.ShakeOffset;
+        transform.rotation = rot * Quaternion.Euler(0f, 0f, Juice.ShakeRoll);
     }
 
     Vector3 LookTarget() { return target.position + Vector3.up * 1.2f; }

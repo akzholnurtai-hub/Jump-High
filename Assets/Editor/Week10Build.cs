@@ -16,6 +16,12 @@ public static class Week10Build
     [MenuItem("Week10/Build Android APK")]
     public static void BuildApk()
     {
+        Build(BuildOptions.None, OutFile);
+    }
+
+    // Week13 uses this for the Development (Profiler) APK.
+    public static bool Build(BuildOptions options, string outFile)
+    {
         NamedBuildTarget android = NamedBuildTarget.Android;
 
         PlayerSettings.productName = "Jump High";
@@ -41,25 +47,26 @@ public static class Week10Build
         BuildPlayerOptions o = new BuildPlayerOptions
         {
             scenes = scenes.ToArray(),
-            locationPathName = OutFile,
+            locationPathName = outFile,
             target = BuildTarget.Android,
             targetGroup = BuildTargetGroup.Android,
-            options = BuildOptions.None,
+            options = options,
         };
 
         BuildReport report = BuildPipeline.BuildPlayer(o);
         bool ok = report.summary.result == BuildResult.Succeeded;
         string msg = ok
-            ? "APK is ready:\n" + OutFile + "\n\nSize: " + (report.summary.totalSize / (1024 * 1024)) + " MB\nSend it to the Android phone (Telegram) and install."
+            ? "APK is ready:\n" + outFile + "\n\nSize: " + (report.summary.totalSize / (1024 * 1024)) + " MB\nSend it to the Android phone (Telegram) and install."
             : "Build failed: " + report.summary.result + " (" + report.summary.totalErrors + " errors).\nSee the Console.";
         Debug.Log("[Week10Build] " + msg);
 
         if (Application.isBatchMode)
         {
             EditorApplication.Exit(ok ? 0 : 1);
-            return;
+            return ok;
         }
         EditorUtility.DisplayDialog("Build Android APK", msg, "OK");
-        if (ok) EditorUtility.RevealInFinder(OutFile);
+        if (ok) EditorUtility.RevealInFinder(outFile);
+        return ok;
     }
 }

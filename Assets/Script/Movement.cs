@@ -18,6 +18,8 @@ public class Movement : MonoBehaviour
 
     Transform cam;
     bool grounded;
+    bool wasGrounded;
+    float fallSpeed;                        // m/s, fastest fall since we left the ground (landing dust)
 
     public Animator gateAnimator;
 
@@ -76,6 +78,7 @@ public class Movement : MonoBehaviour
         {
             rb.linearVelocity = new Vector3(rb.linearVelocity.x, P.jumpForce, rb.linearVelocity.z);
             AudioManager.Play(Sfx.Jump);
+            Juice.Play(FxEvent.Jump, feet.position);
         }
     }
 
@@ -93,6 +96,16 @@ public class Movement : MonoBehaviour
         flat.y = 0;
         anim.SetFloat("Speed", flat.magnitude);
         anim.SetBool("Grounded", grounded);
+
+        // landing dust: only after a real fall, not on every small step
+        if (!grounded) fallSpeed = Mathf.Max(fallSpeed, -rb.linearVelocity.y);
+        else
+        {
+            JuiceConfig jc = JuiceConfig.Get();
+            if (!wasGrounded && jc != null && fallSpeed >= jc.landMinFallSpeed) Juice.Play(FxEvent.Land, feet.position);
+            fallSpeed = 0f;
+        }
+        wasGrounded = grounded;
 
         if (gameOver || Time.timeScale == 0f) return;
 
@@ -161,6 +174,7 @@ public class Movement : MonoBehaviour
             if (LevelRunner.Current != null) LevelRunner.Current.AddScore(GameConfig.Get().items.coinScore);
 
             AudioManager.Play(Sfx.Pickup);
+            Juice.Play(FxEvent.Pickup, other.transform.position);
 
             Debug.Log("Coins: " + coinsCollected + " / " + totalCoins);
 
