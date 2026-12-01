@@ -41,11 +41,11 @@ MonoBehaviour:
     yaw: 180
     route: []
   - type: {fileID: 11400000, guid: f616fe57cf96318489554303326099ff, type: 2}
-    position: {x: 0, y: 0, z: 76}
+    position: {x: 0, y: 2.4, z: 76}
     yaw: 180
     route:
-    - {x: -4, y: 0, z: 74}
-    - {x: 4, y: 0, z: 78}
+    - {x: -4, y: 2.4, z: 74}
+    - {x: 4, y: 2.4, z: 78}
   - type: {fileID: 11400000, guid: ff296ae5c76732e4a9f625fbd87f2683, type: 2}
     position: {x: -4.5, y: 0, z: 96}
     yaw: 180

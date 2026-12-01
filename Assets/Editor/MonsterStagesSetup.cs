@@ -131,7 +131,34 @@ public static class MonsterStagesSetup
         Mat("Mouth", new Color(0.15f, 0.02f, 0.02f), 0.7f);
         Mat("EyeYellow", new Color(1f, 0.85f, 0.1f), 0.8f, 0f, new Color(1f, 0.8f, 0.05f) * 3f);
         Mat("EyeRed", new Color(1f, 0.1f, 0.05f), 0.8f, 0f, new Color(1f, 0.08f, 0.02f) * 3f);
+        // zombies
+        Mat("ZombieSkin", new Color(0.44f, 0.5f, 0.38f), 0.3f);
+        Mat("BloaterSkin", new Color(0.6f, 0.58f, 0.4f), 0.55f);
+        Mat("TankSkin", new Color(0.4f, 0.34f, 0.33f), 0.3f);
+        Mat("ZombieShirt", new Color(0.24f, 0.29f, 0.34f), 0.08f);
+        Mat("ZombiePants", new Color(0.26f, 0.21f, 0.16f), 0.08f);
+        Mat("ZombieShoe", new Color(0.09f, 0.08f, 0.07f), 0.3f);
+        Mat("Blood", new Color(0.3f, 0.02f, 0.02f), 0.7f);
+        Mat("Flesh", new Color(0.55f, 0.14f, 0.12f), 0.6f);
+        // toxic spill
+        Mat("ToxicLiquid", new Color(0.2f, 0.28f, 0.05f), 0.95f, 0f, new Color(0.25f, 0.55f, 0.05f) * 0.6f);
+        Mat("ToxicStain", new Color(0.1f, 0.11f, 0.05f), 0.1f);
+        Mat("BarrelYellow", new Color(0.72f, 0.52f, 0.06f), 0.35f, 0.5f);
+        Mat("BarrelBand", new Color(0.08f, 0.08f, 0.08f), 0.3f, 0.3f);
     }
+
+    // Week 13 restyle: only the materials and the 3 monster prefabs (the stages are not rebuilt).
+    public static void RebuildMonsters()
+    {
+        EnsureFolder(MatDir); EnsureFolder(MonsterDir);
+        MakeMaterials();
+        MakeMonster("Ghoul", "Assets/Prefabs/Enemies/SpiderBot.prefab", BuildGhoul);
+        MakeMonster("Spitter", "Assets/Prefabs/Enemies/JetMech.prefab", BuildSpitter);
+        MakeMonster("Brute", "Assets/Prefabs/Enemies/RhinoTank.prefab", BuildBrute);
+        AssetDatabase.SaveAssets();
+    }
+
+    public static void PrepareMaterials() { MakeMaterials(); }
 
     static Material Mat(string name, Color c, float smooth = 0.12f, float metal = 0f, Color? emission = null)
     {
@@ -195,95 +222,144 @@ public static class MonsterStagesSetup
         return AssetDatabase.LoadAssetAtPath<GameObject>(path);
     }
 
+    // Zombies (redesign): rotten skin, torn clothes, wounds, glowing eyes.
+    // Walker = Ghoul (patrols, chases), Bloater = Spitter (spits toxic goo), Tank = Brute (charges).
+    // The returned pivots swing in EnemyAnimator: i and i+2 move together (diagonal gait).
     static Transform[] BuildGhoul(GameObject root, Transform m)
     {
         m.GetComponent<EnemyAnimator>().style = EnemyAnimator.Style.Quadruped;
-        Part(m, PrimitiveType.Capsule, "Torso", new Vector3(0, 1.18f, 0), new Vector3(0.62f, 0.5f, 0.48f), "GhoulSkin", new Vector3(18, 0, 0));
+        // body, hunched forward
+        Part(m, PrimitiveType.Capsule, "Pelvis", new Vector3(0, 0.98f, 0), new Vector3(0.42f, 0.2f, 0.3f), "ZombiePants");
+        Part(m, PrimitiveType.Capsule, "Torso", new Vector3(0, 1.32f, 0.07f), new Vector3(0.5f, 0.36f, 0.34f), "ZombieShirt", new Vector3(22, 0, 0));
+        Part(m, PrimitiveType.Sphere, "Torn Belly", new Vector3(0.09f, 1.2f, 0.2f), new Vector3(0.24f, 0.2f, 0.1f), "ZombieSkin");
         for (int k = 0; k < 3; k++)
-            Part(m, PrimitiveType.Cube, "Spine " + k, new Vector3(0, 1.3f + 0.13f * k, -0.24f + 0.02f * k), Vector3.one * 0.12f, "Bone", new Vector3(45, 0, 45));
-        Part(m, PrimitiveType.Sphere, "Head", new Vector3(0, 1.72f, 0.28f), new Vector3(0.46f, 0.42f, 0.5f), "GhoulSkin");
-        Part(m, PrimitiveType.Cube, "Jaw", new Vector3(0, 1.53f, 0.42f), new Vector3(0.34f, 0.1f, 0.3f), "Mouth", new Vector3(15, 0, 0));
-        Part(m, PrimitiveType.Cube, "Tooth L", new Vector3(-0.08f, 1.6f, 0.53f), new Vector3(0.05f, 0.09f, 0.05f), "Bone");
-        Part(m, PrimitiveType.Cube, "Tooth R", new Vector3(0.08f, 1.6f, 0.53f), new Vector3(0.05f, 0.09f, 0.05f), "Bone");
-        Part(m, PrimitiveType.Sphere, "Eye L", new Vector3(-0.11f, 1.77f, 0.5f), Vector3.one * 0.1f, "EyeYellow");
-        Part(m, PrimitiveType.Sphere, "Eye R", new Vector3(0.11f, 1.77f, 0.5f), Vector3.one * 0.1f, "EyeYellow");
+            Part(m, PrimitiveType.Cube, "Rib " + k, new Vector3(-0.1f, 1.3f + 0.06f * k, 0.25f + 0.02f * k), new Vector3(0.17f, 0.022f, 0.05f), "Bone", new Vector3(22, 0, 8));
+        Part(m, PrimitiveType.Sphere, "Wound", new Vector3(-0.1f, 1.36f, 0.24f), new Vector3(0.24f, 0.2f, 0.06f), "Flesh", new Vector3(22, 0, 0));
+        Part(m, PrimitiveType.Sphere, "Blood 1", new Vector3(0.14f, 1.45f, 0.21f), new Vector3(0.14f, 0.18f, 0.04f), "Blood", new Vector3(22, 0, 0));
+        Part(m, PrimitiveType.Sphere, "Blood 2", new Vector3(-0.05f, 1.08f, 0.17f), new Vector3(0.2f, 0.08f, 0.05f), "Blood");
+        // head, tilted to one side
+        Part(m, PrimitiveType.Capsule, "Neck", new Vector3(0, 1.6f, 0.19f), new Vector3(0.13f, 0.08f, 0.13f), "ZombieSkin", new Vector3(35, 0, 0));
+        Transform head = Pivot(m, "Head", new Vector3(0, 1.74f, 0.27f));
+        head.localEulerAngles = new Vector3(8, 0, 14);
+        Part(head, PrimitiveType.Sphere, "Skull", Vector3.zero, new Vector3(0.33f, 0.37f, 0.35f), "ZombieSkin");
+        Part(head, PrimitiveType.Sphere, "Bare Bone", new Vector3(0.07f, 0.13f, -0.04f), new Vector3(0.14f, 0.1f, 0.14f), "Bone");
+        Part(head, PrimitiveType.Sphere, "Eye Hole L", new Vector3(-0.07f, 0.03f, 0.14f), new Vector3(0.09f, 0.07f, 0.06f), "Mouth");
+        Part(head, PrimitiveType.Sphere, "Eye Hole R", new Vector3(0.07f, 0.03f, 0.14f), new Vector3(0.09f, 0.07f, 0.06f), "Mouth");
+        Part(head, PrimitiveType.Sphere, "Eye L", new Vector3(-0.07f, 0.03f, 0.16f), Vector3.one * 0.045f, "EyeYellow");
+        Part(head, PrimitiveType.Sphere, "Eye R", new Vector3(0.07f, 0.03f, 0.16f), Vector3.one * 0.045f, "EyeYellow");
+        Part(head, PrimitiveType.Cube, "Mouth", new Vector3(0, -0.11f, 0.14f), new Vector3(0.15f, 0.08f, 0.06f), "Mouth");
+        for (int k = 0; k < 4; k++)
+            Part(head, PrimitiveType.Cube, "Tooth " + k, new Vector3(-0.05f + 0.033f * k, -0.08f, 0.165f), new Vector3(0.02f, 0.035f, 0.02f), "Bone");
 
         Transform[] arms = new Transform[2], legs = new Transform[2];
         for (int s = 0; s < 2; s++)
         {
             float x = s == 0 ? -1f : 1f;
-            Transform arm = Pivot(m, (s == 0 ? "Arm L" : "Arm R"), new Vector3(0.4f * x, 1.42f, 0.12f));
-            Part(arm, PrimitiveType.Capsule, "Upper", new Vector3(0, -0.3f, 0.05f), new Vector3(0.17f, 0.32f, 0.17f), "GhoulSkin");
-            Part(arm, PrimitiveType.Capsule, "Fore", new Vector3(0, -0.78f, 0.14f), new Vector3(0.14f, 0.28f, 0.14f), "GhoulSkin", new Vector3(-15, 0, 0));
-            Part(arm, PrimitiveType.Cube, "Claw", new Vector3(0, -1.08f, 0.2f), new Vector3(0.16f, 0.16f, 0.06f), "Bone", new Vector3(20, 0, 0));
+            // arms reach forward (zombie pose), one a bit lower
+            Transform arm = Pivot(m, s == 0 ? "Arm L" : "Arm R", new Vector3(0.3f * x, 1.48f, 0.12f));
+            arm.localEulerAngles = new Vector3(s == 0 ? -72f : -84f, 0f, 0f);
+            Part(arm, PrimitiveType.Capsule, "Sleeve", new Vector3(0, -0.2f, 0), new Vector3(0.14f, 0.2f, 0.14f), "ZombieShirt");
+            Part(arm, PrimitiveType.Capsule, "Fore", new Vector3(0, -0.55f, 0), new Vector3(0.1f, 0.2f, 0.1f), "ZombieSkin");
+            Part(arm, PrimitiveType.Cube, "Hand", new Vector3(0, -0.8f, 0), new Vector3(0.1f, 0.13f, 0.05f), "ZombieSkin");
+            Part(arm, PrimitiveType.Cube, "Nails", new Vector3(0, -0.89f, 0), new Vector3(0.1f, 0.05f, 0.04f), "Bone");
+            if (s == 1) Part(arm, PrimitiveType.Sphere, "Bite", new Vector3(0, -0.5f, 0.05f), new Vector3(0.09f, 0.1f, 0.05f), "Flesh");
             arms[s] = arm;
 
-            Transform leg = Pivot(m, (s == 0 ? "Leg L" : "Leg R"), new Vector3(0.18f * x, 0.78f, 0));
-            Part(leg, PrimitiveType.Capsule, "Thigh", new Vector3(0, -0.2f, 0.05f), new Vector3(0.22f, 0.22f, 0.22f), "GhoulSkin");
-            Part(leg, PrimitiveType.Capsule, "Shin", new Vector3(0, -0.56f, -0.02f), new Vector3(0.18f, 0.22f, 0.18f), "GhoulSkin");
-            Part(leg, PrimitiveType.Cube, "Foot", new Vector3(0, -0.74f, 0.08f), new Vector3(0.2f, 0.08f, 0.32f), "Bone");
+            Transform leg = Pivot(m, s == 0 ? "Leg L" : "Leg R", new Vector3(0.13f * x, 0.92f, 0));
+            Part(leg, PrimitiveType.Capsule, "Thigh", new Vector3(0, -0.22f, 0), new Vector3(0.17f, 0.22f, 0.17f), "ZombiePants");
+            Part(leg, PrimitiveType.Capsule, "Shin", new Vector3(0, -0.6f, 0), new Vector3(0.14f, 0.2f, 0.14f), s == 0 ? "ZombiePants" : "ZombieSkin");
+            Part(leg, PrimitiveType.Cube, "Foot", new Vector3(0, -0.87f, 0.06f), new Vector3(0.14f, 0.08f, 0.26f), s == 0 ? "ZombieShoe" : "ZombieSkin");
             legs[s] = leg;
         }
         Body(root, new Vector3(0, 0.95f, 0), 0.42f, 1.95f, 1);
         if (root.TryGetComponent(out NavMeshAgent agent)) { agent.radius = 0.42f; agent.height = 1.95f; }
-        return new[] { legs[0], legs[1], arms[1], arms[0] };     // left leg swings with the right arm
+        return new[] { legs[0], legs[1], arms[1], arms[0] };
     }
 
     static Transform[] BuildSpitter(GameObject root, Transform m)
     {
         EnemyAnimator a = m.GetComponent<EnemyAnimator>();
-        a.style = EnemyAnimator.Style.Hover;
-        a.hoverBob = 0.12f;
-        Part(m, PrimitiveType.Sphere, "Sac", new Vector3(0, 1.55f, 0), new Vector3(1f, 0.85f, 1f), "SpitterSkin");
-        Part(m, PrimitiveType.Sphere, "Bump 1", new Vector3(-0.3f, 1.85f, -0.25f), Vector3.one * 0.35f, "SpitterSkin");
-        Part(m, PrimitiveType.Sphere, "Bump 2", new Vector3(0.3f, 1.85f, -0.25f), Vector3.one * 0.32f, "SpitterSkin");
-        Part(m, PrimitiveType.Sphere, "Bump 3", new Vector3(0, 1.97f, -0.1f), Vector3.one * 0.3f, "SpitterSkin");
-        Part(m, PrimitiveType.Sphere, "Glow Belly", new Vector3(0, 1.4f, 0.37f), new Vector3(0.55f, 0.45f, 0.3f), "Toxic");
-        Part(m, PrimitiveType.Cylinder, "Mouth", new Vector3(0, 1.62f, 0.55f), new Vector3(0.26f, 0.18f, 0.26f), "Mouth", new Vector3(90, 0, 0));
-        Part(m, PrimitiveType.Cylinder, "Lip", new Vector3(0, 1.62f, 0.66f), new Vector3(0.3f, 0.03f, 0.3f), "Mouth", new Vector3(90, 0, 0));
-        Part(m, PrimitiveType.Sphere, "Eye 1", new Vector3(-0.22f, 1.88f, 0.38f), Vector3.one * 0.12f, "EyeRed");
-        Part(m, PrimitiveType.Sphere, "Eye 2", new Vector3(0.22f, 1.88f, 0.38f), Vector3.one * 0.12f, "EyeRed");
-        Part(m, PrimitiveType.Sphere, "Eye 3", new Vector3(0, 1.98f, 0.42f), Vector3.one * 0.12f, "EyeRed");
+        a.style = EnemyAnimator.Style.Quadruped;        // walks now (was a floating sac)
+        // swollen belly full of toxic boils, a torn tank top over it
+        Part(m, PrimitiveType.Sphere, "Belly", new Vector3(0, 1.22f, 0.08f), new Vector3(1.0f, 0.95f, 0.95f), "BloaterSkin");
+        Part(m, PrimitiveType.Sphere, "Tank Top", new Vector3(0, 1.48f, -0.02f), new Vector3(0.96f, 0.58f, 0.86f), "ZombieShirt");
+        Part(m, PrimitiveType.Capsule, "Shorts", new Vector3(0, 0.78f, 0), new Vector3(0.78f, 0.18f, 0.6f), "ZombiePants", new Vector3(0, 0, 90));
+        Vector3[] boils = { new Vector3(-0.22f, 1.12f, 0.5f), new Vector3(0.2f, 1.25f, 0.5f), new Vector3(0.02f, 0.98f, 0.5f),
+                            new Vector3(0.36f, 1.02f, 0.38f), new Vector3(-0.38f, 1.3f, 0.36f) };
+        float[] boilSize = { 0.17f, 0.13f, 0.12f, 0.1f, 0.11f };
+        for (int i = 0; i < boils.Length; i++)
+            Part(m, PrimitiveType.Sphere, "Boil " + i, boils[i], Vector3.one * boilSize[i], "Toxic");
+        Part(m, PrimitiveType.Sphere, "Stitches", new Vector3(0.1f, 1.38f, 0.47f), new Vector3(0.3f, 0.05f, 0.05f), "Flesh", new Vector3(0, 0, -20));
+        // small head on a fat neck, mouth wide open (it spits from here)
+        Part(m, PrimitiveType.Sphere, "Neck", new Vector3(0, 1.8f, 0.1f), new Vector3(0.42f, 0.22f, 0.4f), "BloaterSkin");
+        Part(m, PrimitiveType.Sphere, "Head", new Vector3(0, 1.97f, 0.18f), new Vector3(0.36f, 0.36f, 0.36f), "BloaterSkin");
+        Part(m, PrimitiveType.Sphere, "Mouth", new Vector3(0, 1.9f, 0.34f), new Vector3(0.2f, 0.16f, 0.1f), "Mouth");
+        Part(m, PrimitiveType.Capsule, "Drool", new Vector3(0, 1.79f, 0.37f), new Vector3(0.04f, 0.07f, 0.04f), "Toxic");
+        Part(m, PrimitiveType.Sphere, "Eye L", new Vector3(-0.08f, 2.02f, 0.33f), Vector3.one * 0.06f, "EyeRed");
+        Part(m, PrimitiveType.Sphere, "Eye R", new Vector3(0.08f, 2.02f, 0.33f), Vector3.one * 0.06f, "EyeRed");
 
-        Transform[] t = new Transform[4];
-        Vector3[] at = { new Vector3(-0.28f, 1.2f, 0.25f), new Vector3(0.28f, 1.2f, 0.25f), new Vector3(0.28f, 1.2f, -0.25f), new Vector3(-0.28f, 1.2f, -0.25f) };
-        for (int i = 0; i < 4; i++)
+        Transform[] arms = new Transform[2], legs = new Transform[2];
+        for (int s = 0; s < 2; s++)
         {
-            t[i] = Pivot(m, "Tentacle " + i, at[i]);
-            Part(t[i], PrimitiveType.Capsule, "Seg 1", new Vector3(0, -0.3f, 0), new Vector3(0.13f, 0.3f, 0.13f), "SpitterSkin");
-            Part(t[i], PrimitiveType.Capsule, "Seg 2", new Vector3(0, -0.72f, 0.05f), new Vector3(0.09f, 0.22f, 0.09f), "SpitterSkin");
-            Part(t[i], PrimitiveType.Sphere, "Tip", new Vector3(0, -0.92f, 0.08f), Vector3.one * 0.1f, "Toxic");
+            float x = s == 0 ? -1f : 1f;
+            Transform arm = Pivot(m, s == 0 ? "Arm L" : "Arm R", new Vector3(0.5f * x, 1.58f, 0));
+            arm.localEulerAngles = new Vector3(-15f, 0f, 22f * x);           // hangs out to the side of the belly
+            Part(arm, PrimitiveType.Capsule, "Upper", new Vector3(0, -0.25f, 0), new Vector3(0.17f, 0.24f, 0.17f), "BloaterSkin");
+            Part(arm, PrimitiveType.Capsule, "Fore", new Vector3(0, -0.62f, 0), new Vector3(0.14f, 0.2f, 0.14f), "BloaterSkin");
+            Part(arm, PrimitiveType.Cube, "Hand", new Vector3(0, -0.84f, 0), new Vector3(0.12f, 0.13f, 0.06f), "BloaterSkin");
+            arms[s] = arm;
+
+            Transform leg = Pivot(m, s == 0 ? "Leg L" : "Leg R", new Vector3(0.24f * x, 0.72f, 0));
+            Part(leg, PrimitiveType.Capsule, "Thigh", new Vector3(0, -0.2f, 0), new Vector3(0.25f, 0.2f, 0.25f), "BloaterSkin");
+            Part(leg, PrimitiveType.Capsule, "Shin", new Vector3(0, -0.48f, 0), new Vector3(0.2f, 0.18f, 0.2f), "BloaterSkin");
+            Part(leg, PrimitiveType.Cube, "Foot", new Vector3(0, -0.68f, 0.06f), new Vector3(0.2f, 0.08f, 0.3f), "ZombieShoe");
+            legs[s] = leg;
         }
         Transform fire = root.transform.Find("FirePoint");
-        if (fire != null) fire.localPosition = new Vector3(0, 1.62f, 0.85f);
+        if (fire != null) fire.localPosition = new Vector3(0, 1.9f, 0.6f);
         Body(root, new Vector3(0, 1.1f, 0), 0.55f, 2.2f, 1);          // from the floor: low bullets hit too
-        return t;
+        return new[] { legs[0], legs[1], arms[1], arms[0] };
     }
 
     static Transform[] BuildBrute(GameObject root, Transform m)
     {
         m.GetComponent<EnemyAnimator>().style = EnemyAnimator.Style.Quadruped;
-        Part(m, PrimitiveType.Capsule, "Body", new Vector3(0, 1.15f, -0.05f), new Vector3(1.05f, 0.95f, 1.05f), "BruteSkin", new Vector3(90, 0, 0));
-        Part(m, PrimitiveType.Sphere, "Hump", new Vector3(0, 1.6f, 0.25f), new Vector3(0.95f, 0.7f, 0.9f), "BruteSkin");
+        // huge hunched body, walks on its fists like a gorilla
+        Part(m, PrimitiveType.Capsule, "Chest", new Vector3(0, 1.3f, 0.2f), new Vector3(1.0f, 0.6f, 0.8f), "TankSkin", new Vector3(60, 0, 0));
+        Part(m, PrimitiveType.Sphere, "Shoulder L", new Vector3(-0.55f, 1.62f, 0.38f), Vector3.one * 0.55f, "TankSkin");
+        Part(m, PrimitiveType.Sphere, "Shoulder R", new Vector3(0.55f, 1.62f, 0.38f), Vector3.one * 0.55f, "TankSkin");
+        Part(m, PrimitiveType.Capsule, "Pants", new Vector3(0, 0.88f, -0.3f), new Vector3(0.78f, 0.35f, 0.58f), "ZombiePants", new Vector3(0, 0, 90));
         for (int k = 0; k < 4; k++)
-            Part(m, PrimitiveType.Cube, "Spike " + k, new Vector3(0, 1.92f - 0.08f * k, 0.4f - 0.32f * k), new Vector3(0.14f, 0.42f, 0.14f), "Bone", new Vector3(-25, 0, 0));
-        Part(m, PrimitiveType.Sphere, "Head", new Vector3(0, 1.25f, 1.0f), new Vector3(0.7f, 0.6f, 0.7f), "BruteSkin");
-        Part(m, PrimitiveType.Cube, "Jaw", new Vector3(0, 1.0f, 1.18f), new Vector3(0.5f, 0.16f, 0.4f), "Mouth");
-        Part(m, PrimitiveType.Cube, "Tusk L", new Vector3(-0.25f, 1.45f, 1.25f), new Vector3(0.1f, 0.1f, 0.55f), "Bone", new Vector3(-35, -15, 0));
-        Part(m, PrimitiveType.Cube, "Tusk R", new Vector3(0.25f, 1.45f, 1.25f), new Vector3(0.1f, 0.1f, 0.55f), "Bone", new Vector3(-35, 15, 0));
-        Part(m, PrimitiveType.Sphere, "Eye L", new Vector3(-0.17f, 1.35f, 1.3f), Vector3.one * 0.1f, "EyeRed");
-        Part(m, PrimitiveType.Sphere, "Eye R", new Vector3(0.17f, 1.35f, 1.3f), Vector3.one * 0.1f, "EyeRed");
+            Part(m, PrimitiveType.Cube, "Bone Spike " + k, new Vector3(0, 1.86f - 0.12f * k, 0.25f - 0.28f * k), new Vector3(0.1f, 0.36f, 0.1f), "Bone", new Vector3(-35, 0, 0));
+        Part(m, PrimitiveType.Sphere, "Wound 1", new Vector3(0.45f, 1.3f, 0.6f), new Vector3(0.3f, 0.22f, 0.08f), "Flesh", new Vector3(0, -30, 0));
+        Part(m, PrimitiveType.Sphere, "Wound 2", new Vector3(-0.38f, 1.05f, 0.45f), new Vector3(0.22f, 0.3f, 0.07f), "Blood", new Vector3(0, 30, 0));
+        Part(m, PrimitiveType.Sphere, "Head", new Vector3(0, 1.46f, 0.85f), new Vector3(0.42f, 0.38f, 0.44f), "TankSkin");
+        Part(m, PrimitiveType.Cube, "Brow", new Vector3(0, 1.56f, 1.02f), new Vector3(0.36f, 0.07f, 0.1f), "TankSkin");
+        Part(m, PrimitiveType.Cube, "Jaw", new Vector3(0, 1.31f, 0.98f), new Vector3(0.32f, 0.12f, 0.2f), "Mouth");
+        Part(m, PrimitiveType.Cube, "Tusk L", new Vector3(-0.1f, 1.38f, 1.08f), new Vector3(0.04f, 0.09f, 0.04f), "Bone");
+        Part(m, PrimitiveType.Cube, "Tusk R", new Vector3(0.1f, 1.38f, 1.08f), new Vector3(0.04f, 0.09f, 0.04f), "Bone");
+        Part(m, PrimitiveType.Sphere, "Eye L", new Vector3(-0.09f, 1.5f, 1.05f), Vector3.one * 0.07f, "EyeRed");
+        Part(m, PrimitiveType.Sphere, "Eye R", new Vector3(0.09f, 1.5f, 1.05f), Vector3.one * 0.07f, "EyeRed");
 
-        Vector3[] at = { new Vector3(-0.42f, 0.85f, 0.55f), new Vector3(0.42f, 0.85f, 0.55f), new Vector3(0.42f, 0.85f, -0.6f), new Vector3(-0.42f, 0.85f, -0.6f) };
-        Transform[] legs = new Transform[4];
-        for (int i = 0; i < 4; i++)
+        Transform[] arms = new Transform[2], legs = new Transform[2];
+        for (int s = 0; s < 2; s++)
         {
-            legs[i] = Pivot(m, "Leg " + i, at[i]);
-            Part(legs[i], PrimitiveType.Capsule, "Leg", new Vector3(0, -0.32f, 0), new Vector3(0.32f, 0.38f, 0.32f), "BruteSkin");
-            Part(legs[i], PrimitiveType.Cube, "Hoof", new Vector3(0, -0.78f, 0.05f), new Vector3(0.34f, 0.12f, 0.36f), "Bone");
+            float x = s == 0 ? -1f : 1f;
+            Transform arm = Pivot(m, s == 0 ? "Arm L" : "Arm R", new Vector3(0.66f * x, 1.5f, 0.45f));
+            Part(arm, PrimitiveType.Capsule, "Upper", new Vector3(0, -0.3f, 0), new Vector3(0.34f, 0.3f, 0.34f), "TankSkin");
+            Part(arm, PrimitiveType.Capsule, "Fore", new Vector3(0, -0.85f, 0.05f), new Vector3(0.3f, 0.3f, 0.3f), "TankSkin");
+            Part(arm, PrimitiveType.Cube, "Fist", new Vector3(0, -1.3f, 0.05f), new Vector3(0.34f, 0.3f, 0.34f), "TankSkin");
+            Part(arm, PrimitiveType.Cube, "Knuckles", new Vector3(0, -1.32f, 0.22f), new Vector3(0.3f, 0.08f, 0.05f), "Bone");
+            arms[s] = arm;
+
+            Transform leg = Pivot(m, s == 0 ? "Leg L" : "Leg R", new Vector3(0.36f * x, 0.9f, -0.35f));
+            Part(leg, PrimitiveType.Capsule, "Thigh", new Vector3(0, -0.25f, 0), new Vector3(0.34f, 0.25f, 0.34f), "ZombiePants");
+            Part(leg, PrimitiveType.Capsule, "Shin", new Vector3(0, -0.6f, 0), new Vector3(0.28f, 0.2f, 0.28f), "TankSkin");
+            Part(leg, PrimitiveType.Cube, "Foot", new Vector3(0, -0.84f, 0.08f), new Vector3(0.3f, 0.1f, 0.42f), "TankSkin");
+            legs[s] = leg;
         }
         Body(root, new Vector3(0, 0.95f, 0.25f), 0.9f, 1.9f, 1);      // from the floor: low bullets hit too
-        return legs;
+        return new[] { arms[0], arms[1], legs[1], legs[0] };
     }
 
     static void Body(GameObject root, Vector3 center, float radius, float height, int direction)
@@ -519,7 +595,7 @@ public static class MonsterStagesSetup
         Crate(-3, 0, 67, 1.2f); Crate(3, 0, 67, 1.2f);                                // steps up
         Box("Raised Floor", new Vector3(0, 1.2f, 75), new Vector3(Half * 2, 2.4f, 10), "Metal", GroundLayer);
         Coin(0, 3.4f, 72); Coin(0, 3.4f, 78);
-        Ghoul(0, 76, -4, 74, 4, 78);
+        Ghoul(0, 76, -4, 74, 4, 78, 2.4f);                                           // on top of the Raised Floor
         Toxic(0, 86, 6, 3);
         SpinBar(0, 91, 12);
         Spitter(-4.5f, 96);
@@ -662,11 +738,12 @@ public static class MonsterStagesSetup
 
     // =====================================================================
     // enemies and coins (written into the LevelData, LevelRunner spawns them)
-    static void Ghoul(float x, float z, float ax, float az, float bx, float bz)
+    // y = floor height under the ghoul (0 = ground; on a raised floor give its top, or it spawns inside the box)
+    static void Ghoul(float x, float z, float ax, float az, float bx, float bz, float y = 0f)
     {
-        EnemySpawn s = new EnemySpawn { type = ghoul, position = new Vector3(x, 0, z), yaw = 180f };
-        s.route.Add(new Vector3(ax, 0, az));
-        s.route.Add(new Vector3(bx, 0, bz));
+        EnemySpawn s = new EnemySpawn { type = ghoul, position = new Vector3(x, y, z), yaw = 180f };
+        s.route.Add(new Vector3(ax, y, az));
+        s.route.Add(new Vector3(bx, y, bz));
         cur.enemies.Add(s);
     }
 
@@ -769,14 +846,110 @@ public static class MonsterStagesSetup
         l.AddComponent<FlickerLight>();
     }
 
-    static void Toxic(float x, float z, float sx, float sz)
+    static void Toxic(float x, float z, float sx, float sz) => BuildToxic(map, x, z, sx, sz);
+
+    // Chemical spill: two rusty barrels (one tipped over and leaking), an uneven glossy puddle
+    // with a dark stain around it, slow low fumes and small bubbles.
+    // Hurts while you stand in it (ToxicZone, 1 m tall trigger). Needs MakeMaterials() first.
+    // Week13Restyle uses it to replace the old flat green pools in the saved stages.
+    public static GameObject BuildToxic(Transform parent, float x, float z, float sx, float sz)
     {
-        GameObject pool = Box("Toxic Pool", new Vector3(x, 0.02f, z), new Vector3(sx, 0.04f, sz), "Toxic", 0, null, false);
-        BoxCollider c = pool.AddComponent<BoxCollider>();
+        System.Random r = new System.Random(Mathf.RoundToInt(x * 100f + z * 7f));
+        float Rn(float a, float b) => a + (float)r.NextDouble() * (b - a);
+
+        GameObject root = new GameObject("Toxic Spill");
+        root.transform.SetParent(parent, false);
+        root.transform.localPosition = new Vector3(x, 0, z);
+        BoxCollider c = root.AddComponent<BoxCollider>();
         c.isTrigger = true;
-        c.center = new Vector3(0, 12f, 0);            // local: the pool is 0.04 thick, so 12 x 0.04 = 0.5 m up
-        c.size = new Vector3(1, 25f, 1);              // 1 m tall trigger
-        pool.AddComponent<ToxicZone>();
+        c.center = new Vector3(0, 0.5f, 0);
+        c.size = new Vector3(sx, 1f, sz);
+        root.AddComponent<ToxicZone>();
+        Transform t = root.transform;
+
+        Part(t, PrimitiveType.Cylinder, "Stain", new Vector3(0, 0.006f, 0), new Vector3(sx * 1.12f, 0.005f, sz * 1.12f), "ToxicStain");
+        Part(t, PrimitiveType.Cylinder, "Puddle", new Vector3(0, 0.014f, 0), new Vector3(sx, 0.006f, sz), "ToxicLiquid");
+        for (int i = 0; i < 4; i++)                     // uneven edge: small puddles around the big one
+        {
+            float ang = Rn(0f, Mathf.PI * 2f);
+            Vector3 p = new Vector3(Mathf.Cos(ang) * sx * 0.42f, 0.013f, Mathf.Sin(ang) * sz * 0.42f);
+            float s = Rn(0.25f, 0.45f) * Mathf.Min(sx, sz);
+            Part(t, PrimitiveType.Cylinder, "Blob " + i, p, new Vector3(s, 0.006f, s * Rn(0.6f, 1f)), "ToxicLiquid", new Vector3(0, Rn(0, 180), 0));
+        }
+
+        // barrels on the wall side of the puddle (the middle of the corridor stays free)
+        float wall = x > 0.5f ? 1f : x < -0.5f ? -1f : (Rn(0, 1) > 0.5f ? 1f : -1f);
+        Transform barrel = Pivot(t, "Barrel (leaking)", new Vector3(wall * sx * 0.42f, 0.3f, sz * 0.25f));
+        barrel.localEulerAngles = new Vector3(0f, Rn(-25f, 25f), 90f * wall);   // lying, open end towards the puddle
+        Part(barrel, PrimitiveType.Cylinder, "Drum", Vector3.zero, new Vector3(0.6f, 0.45f, 0.6f), "BarrelYellow");
+        Part(barrel, PrimitiveType.Cylinder, "Band 1", new Vector3(0, 0.2f, 0), new Vector3(0.62f, 0.03f, 0.62f), "BarrelBand");
+        Part(barrel, PrimitiveType.Cylinder, "Band 2", new Vector3(0, -0.2f, 0), new Vector3(0.62f, 0.03f, 0.62f), "BarrelBand");
+        Part(barrel, PrimitiveType.Cylinder, "Leak", new Vector3(0, 0.455f, 0), new Vector3(0.5f, 0.01f, 0.5f), "ToxicLiquid");
+        CapsuleCollider bc = barrel.gameObject.AddComponent<CapsuleCollider>();
+        bc.direction = 1; bc.radius = 0.3f; bc.height = 0.9f;
+
+        Transform b2 = Pivot(t, "Barrel", new Vector3(wall * (sx * 0.5f + 0.4f), 0.45f, -sz * 0.25f));
+        Part(b2, PrimitiveType.Cylinder, "Drum", Vector3.zero, new Vector3(0.6f, 0.45f, 0.6f), "BarrelYellow");
+        Part(b2, PrimitiveType.Cylinder, "Band", new Vector3(0, 0.15f, 0), new Vector3(0.62f, 0.03f, 0.62f), "BarrelBand");
+        Part(b2, PrimitiveType.Cylinder, "Lid", new Vector3(0, 0.455f, 0), new Vector3(0.56f, 0.01f, 0.56f), "BarrelBand");
+        CapsuleCollider bc2 = b2.gameObject.AddComponent<CapsuleCollider>();
+        bc2.direction = 1; bc2.radius = 0.3f; bc2.height = 0.9f;
+
+        Material fxMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/FX/FX_Alpha.mat");
+        if (fxMat != null)
+        {
+            // low fumes: big, slow, very see-through, so the monsters behind stay visible
+            ParticleSystem fumes = Loop(t, "Fumes", fxMat, sx, sz, Mathf.Clamp(sx * sz * 0.35f, 3f, 8f), (3f, 4.5f), (0.12f, 0.3f), (1f, 2f),
+                new Color(0.55f, 0.66f, 0.32f, 0.16f), new Color(0.42f, 0.48f, 0.3f, 0.1f), 0f);
+            var rot = fumes.rotationOverLifetime; rot.enabled = true; rot.z = new ParticleSystem.MinMaxCurve(-0.4f, 0.4f);
+            var main = fumes.main; main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            SizeCurve(fumes, AnimationCurve.Linear(0f, 0.6f, 1f, 1.5f));
+            // bubbles popping on the surface
+            ParticleSystem bub = Loop(t, "Bubbles", fxMat, sx * 0.8f, sz * 0.8f, Mathf.Clamp(sx * sz * 0.3f, 2f, 6f), (0.3f, 0.6f), (0.02f, 0.06f), (0.06f, 0.13f),
+                new Color(0.75f, 0.95f, 0.35f, 0.85f), new Color(0.55f, 0.8f, 0.2f, 0.7f), -0.03f);
+            SizeCurve(bub, AnimationCurve.EaseInOut(0f, 0.4f, 1f, 1.2f));
+        }
+        return root;
+    }
+
+    static ParticleSystem Loop(Transform parent, string name, Material mat, float sx, float sz, float rate, (float, float) life,
+        (float, float) speed, (float, float) size, Color c1, Color c2, float gravity)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = new Vector3(0, 0.03f, 0);
+        go.transform.localEulerAngles = new Vector3(-90f, 0f, 0f);     // emit upwards
+        ParticleSystem ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = ps.main;
+        main.loop = true; main.prewarm = true; main.playOnAwake = true;
+        main.duration = 5f;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(life.Item1, life.Item2);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(speed.Item1, speed.Item2);
+        main.startSize = new ParticleSystem.MinMaxCurve(size.Item1, size.Item2);
+        main.startColor = new ParticleSystem.MinMaxGradient(c1, c2);
+        main.gravityModifier = gravity;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.maxParticles = 40;
+        var em = ps.emission; em.rateOverTime = rate;
+        var sh = ps.shape;
+        sh.shapeType = ParticleSystemShapeType.Box;
+        sh.scale = new Vector3(sx * 0.9f, sz * 0.9f, 0.01f);           // rotated: x,y of the box lie on the floor
+        var col = ps.colorOverLifetime; col.enabled = true;
+        Gradient g = new Gradient();
+        g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                  new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.25f), new GradientAlphaKey(0f, 1f) });
+        col.color = g;
+        var rend = go.GetComponent<ParticleSystemRenderer>();
+        rend.sharedMaterial = mat;
+        rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        rend.receiveShadows = false;
+        return ps;
+    }
+
+    static void SizeCurve(ParticleSystem ps, AnimationCurve c)
+    {
+        var s = ps.sizeOverLifetime; s.enabled = true; s.size = new ParticleSystem.MinMaxCurve(1f, c);
     }
 
     // broken glass: a Hazard that hurts when you walk in
