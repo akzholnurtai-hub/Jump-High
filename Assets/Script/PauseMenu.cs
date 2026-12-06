@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
+// Пауза мәзірі (Esc немесе батырма).
 public class PauseMenu : MonoBehaviour
 {
     public GameObject pausePanel;
@@ -33,8 +34,8 @@ public class PauseMenu : MonoBehaviour
     {
         paused = true;
         Time.timeScale = 0f;
-        AudioListener.pause = true;          // stops game sounds; music and UI clicks ignore it
-        AudioManager.SetPaused(true);        // Paused snapshot: music quieter + lowpass
+        AudioListener.pause = true;          // ойын дыбыстары тоқтайды
+        AudioManager.SetPaused(true);        // музыка тынышталады
         pausePanel.SetActive(true);
     }
 

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Pickups, traps and projectiles that are not a player or an enemy.
+// Заттар мен тұзақтардың сандары.
 [CreateAssetMenu(fileName = "ItemValues", menuName = "Jump High/Item Values")]
 public class ItemValues : ScriptableObject
 {

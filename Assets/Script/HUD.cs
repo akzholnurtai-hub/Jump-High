@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
+// Экрандағы жүректер, санауыш және ортадағы хабарлама.
 public class HUD : MonoBehaviour
 {
     [Header("Жүректер (сол жақ жоғарыда)")]
@@ -29,7 +30,6 @@ public class HUD : MonoBehaviour
         for (int i = 0; i < hearts.Length; i++)
         {
             if (hearts[i] == null) continue;
-
             bool full = i < hp;
 
             if (emptyHeart != null)
@@ -46,14 +46,12 @@ public class HUD : MonoBehaviour
 
     public void SetCount(int current, int total)
     {
-        if (countText != null)
-            countText.text = current + " / " + total;
+        if (countText != null) countText.text = current + " / " + total;
     }
 
     public void ShowMessage(string message)
     {
         if (messageText == null) return;
-
         if (messageRoutine != null) StopCoroutine(messageRoutine);
         messageRoutine = StartCoroutine(MessageCoroutine(message));
     }

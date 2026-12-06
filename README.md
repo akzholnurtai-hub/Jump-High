@@ -20,12 +20,11 @@ Author: Akzhol Nurtai.
 - Every element anchored to its corner / edge / centre; full-screen panels stretched
 - Buttons and text inside a SafeArea panel (`Assets/Script/SafeArea.cs`)
 - Big touch targets (buttons 120 px high or more)
-- **RK2 → Build Mobile UI** re-applies the layout to all scenes
 
 ## How to run
 1. Open the folder in Unity Hub (Unity 6000.6.0f1).
 2. Open `Assets/Scenes/MainMenu.unity` and press Play.
-3. Android build: **Week10 → Build Android APK** → `D:/unity/Builds/JumpHigh.apk`.
+3. Android build: **Build → Android APK** → `D:/unity/Builds/JumpHigh.apk`.
 
 ## Controls
 | Control | Action |
@@ -47,10 +46,9 @@ Author: Akzhol Nurtai.
 | 5 | Monster Lair | Stage5 | demon boss + 2 Ghouls | fireball fans, falling rocks | 300 s |
 
 Coins give extra score, hearts fall from the ceiling and heal you.
-**Monsters → 1. Build 5 stages** builds the stage scenes, monster prefabs, stage data, NavMesh and Build Settings.
 
 ## Monsters (week 10)
-| Monster | Looks like | AI | Attack | Warning |
+| Monster | Looks like | Behaviour | Attack | Warning |
 |---|---|---|---|---|
 | Ghoul | Walker zombie | Patroller: patrol → chase → attack | hits up close | stops, turns red, wind-up sound |
 | Spitter | Bloater zombie | Shooter: keep distance → aim → cooldown | spits toxic goo | red aim line + wind-up sound |
@@ -64,7 +62,6 @@ Monsters see with distance → angle → raycast, walk on a NavMesh and never us
 - Stages: `Assets/Data/Stages/Stage_01..05` (LevelData), all linked from `Assets/Resources/GameConfig`; one LevelRunner builds any stage from its asset
 - Progress + settings: `save.json` in `Application.persistentDataPath` (JsonUtility, written to `save.tmp` first, broken file → `save.broken.json` + defaults)
 - Saved when a stage is cleared, when settings change, on pause / quit and when the app goes to background
-- **Week11 → Save file → Open folder / Print / Break it / Delete it**
 
 ## Sound (week 12)
 - AudioMixer `Assets/Audio/MainMixer`: Master → Music → Soundtrack, Master → SFX; snapshots **Normal** and **Paused** (Soundtrack −14 dB + lowpass 700 Hz)
@@ -73,11 +70,10 @@ Monsters see with distance → angle → raycast, walk on a NavMesh and never us
 - Monster attacks are heard before they land: wind-up sound at the start of the wind-up
 - Settings: Music and SFX sliders in dB (Log10 × 20), saved in `save.json`
 - All clips and volumes in `Assets/Resources/SoundLibrary.asset`
-- **Week12 → 1. Setup Sound Pass**, **Week12 → 2. Check**, **Week12 → Open Audio Mixer**
 
 ### Sound sources and licenses
 
-**Made by me (CC0).** Synthesised from sine / square / triangle waves and noise by `Tools/make_sounds.py` (same result every run):
+**Made by me (CC0)** from simple waves and noise:
 
 | File | Used for |
 |---|---|
@@ -103,19 +99,29 @@ Monsters see with distance → angle → raycast, walk on a NavMesh and never us
 
 ## Juice (week 13)
 - Particles on 9 events: monster hit (sparks), monster death (goo + flash), player hurt, coin, heart heal, jump and landing dust, win (confetti), muzzle flash — prefabs in `Assets/Prefabs/FX`, pooled by `Assets/Script/Juice/Juice.cs`
-- Shader Graph `Assets/Shaders/HitFlashLit.shadergraph` (URP Lit): white hit flash on every monster and the boss (MaterialPropertyBlock, no new material per hit); made by `Tools/make_hitflash_graph.py`
+- Shader Graph `Assets/Shaders/HitFlashLit.shadergraph` (URP Lit): white hit flash on every monster and the boss (MaterialPropertyBlock, no new material per hit)
 - Post-processing: Global Volume in every stage → `Assets/Settings/JuiceProfile` (Bloom, Color Adjustments, Vignette, Tonemapping Neutral)
 - Screen shake (trauma²) on hits, deaths and player hurt; hit stop 0.045–0.12 s that always returns `Time.timeScale` to 1
 - All numbers in `Assets/Resources/JuiceConfig.asset`
 - On-screen FPS counter (bottom centre); **J** or Pause → **Effects ON / OFF** for the before/after video
-- **Week13 → 1. Setup Juice Pass**, **Week13 → 2. Check**, **Week13 → 3. Restyle**, **Week13 → Build Development APK (Profiler)**
+
+## Project structure
+| Folder | What is inside |
+|---|---|
+| `Assets/Scenes` | MainMenu, Win, `Stages/Stage1..5` |
+| `Assets/Script` | all game scripts (player, enemies, level, save, audio, juice) |
+| `Assets/Data` | ScriptableObject assets with every balance number |
+| `Assets/Resources` | GameConfig, SoundLibrary, JuiceConfig |
+| `Assets/Prefabs` | bullets, hazards, monsters, FX |
+| `Assets/Editor` | `ApkBuilder.cs` (Build → Android APK) |
+| `Docs` | GDD and stage screenshots |
 
 ## Other assets
 | Asset | Source | License |
 |---|---|---|
 | Hero model, Idle / Run / Jump animations | Mixamo (Adobe) | free to use in games |
-| Monsters and stages | built from Unity primitives by `MonsterStagesSetup.cs` | own work |
-| Particle textures, skull HUD icon | own (`Week13Setup.cs`, `Tools/make_skull_icon.py`) | own work, CC0 |
+| Monsters and stages | built from Unity primitives | own work |
+| Particle textures, skull HUD icon | own | own work, CC0 |
 | Font LiberationSans | TextMesh Pro | SIL Open Font License |
 
 ## Docs

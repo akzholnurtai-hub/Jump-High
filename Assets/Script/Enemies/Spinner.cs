@@ -1,7 +1,6 @@
 using UnityEngine;
 
-// Rotating low bar: jump over it. Damage comes from a Hazard on the same object,
-// turn speed from ItemValues.spinnerSpeed.
+// Айналатын кедергі. Зақымды осы объектідегі Hazard береді.
 [RequireComponent(typeof(Rigidbody))]
 public class Spinner : MonoBehaviour
 {

@@ -1,16 +1,14 @@
 using System.Collections;
 using UnityEngine;
 
-// The exit door of a monster stage. It stays shut (red lamp) while monsters are alive,
-// and slides up (green lamp) when LevelRunner says the exit is open.
-// The real check is in Movement (the Exit trigger behind the door), this is what the player sees.
+// Шығу есігі: монстрлар өлгенде шам жасыл болып, есік жоғары көтеріледі.
 public class ExitGate : MonoBehaviour
 {
     public Transform door;
     public Renderer lamp;
     public Material lampOpen;
-    public float openHeight = 4.5f;      // m the door moves up
-    public float openTime = 1.2f;        // s
+    public float openHeight = 4.5f;
+    public float openTime = 1.2f;
 
     bool open;
 

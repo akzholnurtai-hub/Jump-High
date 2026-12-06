@@ -4,13 +4,8 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// save.json in Application.persistentDataPath (on Android: the app's private files folder).
-//  - JsonUtility only (never BinaryFormatter).
-//  - Missing file -> defaults. Broken file -> a copy is kept as save.broken.json, the game uses defaults.
-//    Load never throws, so a bad file can not crash the game.
-//  - Writes to save.tmp first, then swaps it in, so a crash during a write does not leave half a file.
-// When it saves: level finished (CompleteLevel), progress reset, settings changed (RequestSave),
-// app goes to background or quits (SaveHooks: OnApplicationPause(true) / OnApplicationQuit).
+// Сақтау жүйесі: save.json файлы (Application.persistentDataPath ішінде).
+// JsonUtility арқылы жазамыз. Файл бұзылса ойын құламайды - әдепкі мәндермен басталады.
 public static class SaveSystem
 {
     public const int Version = 1;
@@ -18,13 +13,14 @@ public static class SaveSystem
     const string TempName = "save.tmp";
     const string BrokenName = "save.broken.json";
     const int AudioSettingsVersion = 1;
-    const int Campaign = 2;                             // monster stages replaced the old levels                 // Week 12: sfxVolume added to SettingsData
+    const int Campaign = 2;
 
     static SaveData data;
     static bool dirty;
     static float lastChange;
 
-    public static event Action Changed;                 // UI listens (level select, settings)
+    // UI тыңдайды (деңгей таңдау, баптаулар)
+    public static event Action Changed;
 
     public static string FilePath => Path.Combine(Application.persistentDataPath, FileName);
     public static string BrokenPath => Path.Combine(Application.persistentDataPath, BrokenName);
@@ -40,7 +36,9 @@ public static class SaveSystem
         }
     }
 
-    // Runs once before the first scene: load the file and create the object that saves on pause/quit.
+    public static SettingsData Settings => Data.settings;
+
+    // ойын басталғанда бір рет: файлды оқимыз
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Boot()
     {
@@ -59,42 +57,40 @@ public static class SaveSystem
             Screen.fullScreen = data.settings.fullscreen;
     }
 
-    static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => ApplyAudio();
+    static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        AudioManager.ApplyVolumes();
+    }
 
-    // ---------------- load / save ----------------
+    // ---------- оқу / жазу ----------
 
     public static void Load()
     {
         data = null;
         bool broken = false;
-        string path = FilePath;
 
-        if (File.Exists(path))
+        if (File.Exists(FilePath))
         {
             try
             {
-                string json = File.ReadAllText(path);
-                SaveData loaded = JsonUtility.FromJson<SaveData>(json);   // throws on bad JSON
-                if (loaded == null) throw new InvalidDataException("the file is empty");
-                if (loaded.version != Version) throw new InvalidDataException("unknown version " + loaded.version);
+                string json = File.ReadAllText(FilePath);
+                SaveData loaded = JsonUtility.FromJson<SaveData>(json);
+                if (loaded == null || loaded.version != Version)
+                    throw new Exception("wrong save file");
                 data = loaded;
-                Debug.Log("[Save] Loaded " + path);
             }
             catch (Exception e)
             {
+                // бұзылған файлдың көшірмесін қалдырамыз
                 broken = true;
-                Debug.LogWarning("[Save] save.json is broken (" + e.Message + "). Starting with defaults.");
-                KeepBrokenCopy(path);
+                Debug.LogWarning("save.json is broken: " + e.Message);
+                try { File.Copy(FilePath, BrokenPath, true); } catch { }
             }
-        }
-        else
-        {
-            Debug.Log("[Save] No save file yet. Starting with defaults: " + path);
         }
 
         if (data == null) data = NewSave();
-        Sanitize(data);
-        if (broken) Save();                              // replace the bad file with clean defaults
+        Clean(data);
+        if (broken) Save();
         Changed?.Invoke();
     }
 
@@ -103,6 +99,7 @@ public static class SaveSystem
         if (data == null) return false;
         try
         {
+            // алдымен уақытша файлға жазамыз, сосын ауыстырамыз
             Directory.CreateDirectory(Application.persistentDataPath);
             string tmp = Path.Combine(Application.persistentDataPath, TempName);
             File.WriteAllText(tmp, JsonUtility.ToJson(data, true));
@@ -113,22 +110,24 @@ public static class SaveSystem
         }
         catch (Exception e)
         {
-            Debug.LogWarning("[Save] Could not write save.json: " + e.Message);
+            Debug.LogWarning("Could not write save.json: " + e.Message);
             return false;
         }
     }
 
-    // For things that change many times in a row (volume slider): SaveHooks writes the file
-    // a moment after the last change instead of on every frame.
+    // слайдер сияқты жиі өзгеретін нәрселер үшін: SaveHooks сәл кейін жазады
     public static void RequestSave()
     {
         dirty = true;
         lastChange = Time.unscaledTime;
     }
 
-    // ---------------- progress ----------------
+    // ---------- прогресс ----------
 
-    public static bool IsUnlocked(int level) => Data.unlocked.Contains(level);
+    public static bool IsUnlocked(int level)
+    {
+        return Data.unlocked.Contains(level);
+    }
 
     public static LevelRecord GetRecord(int level)
     {
@@ -148,7 +147,7 @@ public static class SaveSystem
         if (level != null) Data.lastLevel = level.levelNumber;
     }
 
-    // Called once when a level is won. Returns true if it is a new best score.
+    // деңгей өткенде шақырылады. Жаңа рекорд болса true
     public static bool CompleteLevel(LevelData level, int score, float time)
     {
         LevelRecord r = GetRecord(level.levelNumber);
@@ -163,6 +162,7 @@ public static class SaveSystem
         if (newBest) r.bestScore = score;
         if (r.bestTime <= 0f || time < r.bestTime) r.bestTime = time;
 
+        // келесі деңгейді ашамыз
         if (level.nextLevel != null && !IsUnlocked(level.nextLevel.levelNumber))
             Data.unlocked.Add(level.nextLevel.levelNumber);
 
@@ -172,38 +172,28 @@ public static class SaveSystem
         return newBest;
     }
 
-    public static void AddCoin() => Data.totalCoins++;
-    public static void AddDeath() => Data.deaths++;
+    public static void AddCoin() { Data.totalCoins++; }
+    public static void AddDeath() { Data.deaths++; }
 
-    // Reset button: progress back to a new game, settings stay.
+    // прогресті нөлдейміз, баптаулар қалады
     public static void ResetProgress()
     {
         SettingsData keep = Data.settings;
         data = NewSave();
         data.settings = keep;
-        Sanitize(data);
+        Clean(data);
         Save();
         Changed?.Invoke();
     }
 
-    // ---------------- settings ----------------
-
-    public static SettingsData Settings => Data.settings;
-
     public static void SettingsChanged()
     {
-        ApplyAudio();
+        AudioManager.ApplyVolumes();
         RequestSave();
         Changed?.Invoke();
     }
 
-    // Music and SFX volume go to the AudioMixer (AudioManager), in decibels.
-    public static void ApplyAudio()
-    {
-        AudioManager.ApplyVolumes();
-    }
-
-    // ---------------- helpers ----------------
+    // ---------- көмекші ----------
 
     static SaveData NewSave()
     {
@@ -217,8 +207,8 @@ public static class SaveSystem
         return d;
     }
 
-    // A file edited by hand can have anything in it. Make every value usable.
-    static void Sanitize(SaveData d)
+    // файлдағы мәндерді тексеріп, дұрыс емесін түзейміз
+    static void Clean(SaveData d)
     {
         GameConfig cfg = GameConfig.Get();
 
@@ -226,8 +216,7 @@ public static class SaveSystem
         if (d.records == null) d.records = new List<LevelRecord>();
         if (d.settings == null) d.settings = cfg != null ? cfg.defaultSettings.Copy() : new SettingsData();
 
-        // The levels are new (monster stages), so old unlocks and best scores mean nothing: start them over.
-        // Settings, coins and deaths are kept.
+        // ескі деңгейлердің прогресі жаңа деңгейлерге жарамайды
         if (d.campaign < Campaign)
         {
             d.unlocked.Clear();
@@ -236,33 +225,31 @@ public static class SaveSystem
             d.campaign = Campaign;
         }
 
-        List<int> clean = new List<int>();
+        // бар деңгейлерді ғана қалдырамыз, бірінші деңгей әрқашан ашық
+        List<int> unlocked = new List<int>();
         foreach (int n in d.unlocked)
-            if (!clean.Contains(n) && (cfg == null || cfg.FindByNumber(n) != null)) clean.Add(n);
-        if (cfg != null && cfg.FirstLevel != null && !clean.Contains(cfg.FirstLevel.levelNumber))
-            clean.Add(cfg.FirstLevel.levelNumber);
-        clean.Sort();
-        d.unlocked = clean;
+            if (!unlocked.Contains(n) && (cfg == null || cfg.FindByNumber(n) != null)) unlocked.Add(n);
+        if (cfg != null && cfg.FirstLevel != null && !unlocked.Contains(cfg.FirstLevel.levelNumber))
+            unlocked.Add(cfg.FirstLevel.levelNumber);
+        unlocked.Sort();
+        d.unlocked = unlocked;
 
         d.records.RemoveAll(r => r == null || (cfg != null && cfg.FindByNumber(r.level) == null));
         foreach (LevelRecord r in d.records)
         {
             r.bestScore = Mathf.Max(0, r.bestScore);
             r.clears = Mathf.Max(0, r.clears);
-            if (float.IsNaN(r.bestTime) || float.IsInfinity(r.bestTime) || r.bestTime < 0f) r.bestTime = 0f;
+            if (!IsNumber(r.bestTime) || r.bestTime < 0f) r.bestTime = 0f;
         }
 
         SettingsData s = d.settings;
-        if (float.IsNaN(s.musicVolume) || float.IsInfinity(s.musicVolume))
-            s.musicVolume = cfg != null ? cfg.defaultSettings.musicVolume : 0f;
+        if (!IsNumber(s.musicVolume)) s.musicVolume = cfg != null ? cfg.defaultSettings.musicVolume : 0f;
         s.musicVolume = Mathf.Clamp01(s.musicVolume);
 
-        // A save from Week 11 has no sfxVolume: JsonUtility reads it as 0, which would mute every sound.
-        // audioVersion 0 tells us the file is that old, so it gets the default SFX volume once.
-        float defaultSfx = cfg != null && cfg.defaultSettings.sfxVolume > 0f ? cfg.defaultSettings.sfxVolume : 0.8f;
-        if (s.audioVersion < AudioSettingsVersion || float.IsNaN(s.sfxVolume) || float.IsInfinity(s.sfxVolume))
+        // ескі сақтауда sfxVolume жоқ (0 болып оқылады), сондықтан әдепкі мән береміз
+        if (s.audioVersion < AudioSettingsVersion || !IsNumber(s.sfxVolume))
         {
-            s.sfxVolume = defaultSfx;
+            s.sfxVolume = cfg != null && cfg.defaultSettings.sfxVolume > 0f ? cfg.defaultSettings.sfxVolume : 0.8f;
             s.audioVersion = AudioSettingsVersion;
         }
         s.sfxVolume = Mathf.Clamp01(s.sfxVolume);
@@ -274,16 +261,16 @@ public static class SaveSystem
         RecountBest(d);
     }
 
+    static bool IsNumber(float f)
+    {
+        return !float.IsNaN(f) && !float.IsInfinity(f);
+    }
+
+    // жалпы рекорд = әр деңгейдің рекордтарының қосындысы
     static void RecountBest(SaveData d)
     {
         int sum = 0;
         foreach (LevelRecord r in d.records) sum += r.bestScore;
         d.bestScore = sum;
-    }
-
-    static void KeepBrokenCopy(string path)
-    {
-        try { File.Copy(path, BrokenPath, true); }
-        catch (Exception e) { Debug.LogWarning("[Save] Could not keep a copy of the broken file: " + e.Message); }
     }
 }

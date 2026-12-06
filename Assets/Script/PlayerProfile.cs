@@ -1,7 +1,7 @@
 using UnityEngine;
 using TMPro;
 
-// Shows the player name from save.json in the level HUD.
+// Ойыншының атын HUD-та көрсетеді.
 public class PlayerProfile : MonoBehaviour
 {
     public TextMeshProUGUI nameText;

@@ -1,44 +1,41 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.EventSystems;
-using TMPro;
 using UnityEngine.SceneManagement;
+using TMPro;
 
+// Ойыншының қозғалысы, секіруі, атуы, тиындар мен шығу есігі.
 public class Movement : MonoBehaviour
 {
-
     public Transform feet;
     public LayerMask groundMask;
     public Animator anim;
-
-    const float GroundCheckRadius = 0.2f;   // m, size of the feet sphere (shape of the model, not balance)
-
-    // speed, jump and turn come from PlayerStats; time limit, coin goal and next level from LevelData
-    static PlayerStats P => GameConfig.Get().player;
-
-    Transform cam;
-    bool grounded;
-    bool wasGrounded;
-    float fallSpeed;                        // m/s, fastest fall since we left the ground (landing dust)
-
     public Animator gateAnimator;
 
     public TextMeshProUGUI coinText;
     public TextMeshProUGUI winText;
     public TextMeshProUGUI timerText;
+    public float messageTime;
 
-    public float messageTime;               // s a short message stays on screen (UI, not balance)
+    // жылдамдық, секіру күші PlayerStats ассетінде
+    static PlayerStats P => GameConfig.Get().player;
 
-    private Coroutine messageRoutine;
-    private Rigidbody rb;
-    private Shooter shooter;
-    private Vector2 move;
-    private bool fireRequested;
-    private int coinsCollected = 0;
-    private int totalCoins;
-    private int coinsNeeded;
-    private float timeLeft;
-    private bool gameOver = false;
+    Rigidbody rb;
+    Shooter shooter;
+    Transform cam;
+    Coroutine messageRoutine;
+
+    Vector2 move;
+    bool fireRequested;
+    bool grounded;
+    bool wasGrounded;
+    float fallSpeed;
+
+    int coinsCollected;
+    int coinsNeeded;
+    float timeLeft;
+    bool gameOver;
 
     public float TimeLeft => timeLeft;
 
@@ -52,19 +49,29 @@ public class Movement : MonoBehaviour
     {
         cam = Camera.main.transform;
 
-        totalCoins = GameObject.FindGameObjectsWithTag("Coin").Length;
+        int totalCoins = GameObject.FindGameObjectsWithTag("Coin").Length;
+        coinsNeeded = totalCoins;
+        timeLeft = Mathf.Infinity;
 
         LevelData level = LevelRunner.CurrentLevel;
-        coinsNeeded = level != null && level.coinsRequired > 0 ? Mathf.Min(level.coinsRequired, totalCoins) : totalCoins;
-        if (level != null && level.goal == LevelGoal.KillAllMonsters) coinsNeeded = 0;   // coins are only score here
-        LevelRunner.MonstersChanged += ShowCoins;
-        timeLeft = level != null ? level.timeLimit : Mathf.Infinity;
-        Debug.Log("Coins in this level: " + totalCoins + ", needed: " + coinsNeeded);
+        if (level != null)
+        {
+            if (level.coinsRequired > 0) coinsNeeded = Mathf.Min(level.coinsRequired, totalCoins);
+            if (level.goal == LevelGoal.KillAllMonsters) coinsNeeded = 0;
+            timeLeft = level.timeLimit;
+        }
 
+        LevelRunner.MonstersChanged += ShowCoins;
         winText.text = "";
         ShowCoins();
     }
 
+    void OnDestroy()
+    {
+        LevelRunner.MonstersChanged -= ShowCoins;
+    }
+
+    // Input System шақырады
     public void OnMove(InputValue value)
     {
         move = value.Get<Vector2>();
@@ -72,14 +79,11 @@ public class Movement : MonoBehaviour
 
     public void OnJump()
     {
-        if (gameOver || Time.timeScale == 0f) return;
+        if (gameOver || Time.timeScale == 0f || !grounded) return;
 
-        if (grounded)
-        {
-            rb.linearVelocity = new Vector3(rb.linearVelocity.x, P.jumpForce, rb.linearVelocity.z);
-            AudioManager.Play(Sfx.Jump);
-            Juice.Play(FxEvent.Jump, feet.position);
-        }
+        rb.linearVelocity = new Vector3(rb.linearVelocity.x, P.jumpForce, rb.linearVelocity.z);
+        AudioManager.Play(Sfx.Jump);
+        Juice.Play(FxEvent.Jump, feet.position);
     }
 
     public void OnFire()
@@ -89,66 +93,79 @@ public class Movement : MonoBehaviour
 
     void Update()
     {
-
-        grounded = Physics.CheckSphere(feet.position, GroundCheckRadius, groundMask);
+        // жерде тұрмыз ба?
+        grounded = Physics.CheckSphere(feet.position, 0.2f, groundMask);
 
         Vector3 flat = rb.linearVelocity;
         flat.y = 0;
         anim.SetFloat("Speed", flat.magnitude);
         anim.SetBool("Grounded", grounded);
 
-        // landing dust: only after a real fall, not on every small step
-        if (!grounded) fallSpeed = Mathf.Max(fallSpeed, -rb.linearVelocity.y);
-        else
-        {
-            JuiceConfig jc = JuiceConfig.Get();
-            if (!wasGrounded && jc != null && fallSpeed >= jc.landMinFallSpeed) Juice.Play(FxEvent.Land, feet.position);
-            fallSpeed = 0f;
-        }
-        wasGrounded = grounded;
+        CheckLanding();
 
         if (gameOver || Time.timeScale == 0f) return;
 
         if (fireRequested)
         {
             fireRequested = false;
-
-            bool fromFireButton = Gamepad.current != null
-                                  && Gamepad.current.buttonWest.isPressed;
-
-            bool pointerOnUI = EventSystem.current != null
-                               && EventSystem.current.IsPointerOverGameObject();
-
-            if ((fromFireButton || !pointerOnUI || Cursor.lockState == CursorLockMode.Locked) && shooter != null)
-            {
-                // shoot where the camera looks, and turn the player that way
-                Vector3 aim = cam.forward; aim.y = 0f;
-                if (aim.sqrMagnitude < 0.01f) aim = transform.forward;
-                aim.Normalize();
-                transform.rotation = Quaternion.LookRotation(aim);
-                rb.rotation = transform.rotation;
-                shooter.Shoot(aim);
-            }
+            TryShoot();
         }
 
+        // таймер
         timeLeft -= Time.deltaTime;
         if (timeLeft <= 0)
         {
             timeLeft = 0;
-            gameOver = true;
-            SaveSystem.AddDeath();
-            AudioManager.Play(Sfx.Lose);         // time is up
-            Restart();
+            Lose();
         }
 
-        timerText.text = float.IsInfinity(timeLeft) ? "" : "Time: " + Mathf.CeilToInt(timeLeft);
+        if (float.IsInfinity(timeLeft)) timerText.text = "";
+        else timerText.text = "Time: " + Mathf.CeilToInt(timeLeft);
+    }
 
+    // биіктен құлап түскенде шаң шығады
+    void CheckLanding()
+    {
+        if (!grounded)
+        {
+            fallSpeed = Mathf.Max(fallSpeed, -rb.linearVelocity.y);
+        }
+        else
+        {
+            JuiceConfig jc = JuiceConfig.Get();
+            if (!wasGrounded && jc != null && fallSpeed >= jc.landMinFallSpeed)
+                Juice.Play(FxEvent.Land, feet.position);
+            fallSpeed = 0f;
+        }
+        wasGrounded = grounded;
+    }
+
+    void TryShoot()
+    {
+        if (shooter == null) return;
+
+        // телефонда UI батырмасын басқанда атпау керек
+        bool fireButton = Gamepad.current != null && Gamepad.current.buttonWest.isPressed;
+        bool onUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+        bool cursorLocked = Cursor.lockState == CursorLockMode.Locked;
+        if (onUI && !fireButton && !cursorLocked) return;
+
+        // камера қараған жаққа атамыз
+        Vector3 aim = cam.forward;
+        aim.y = 0f;
+        if (aim.sqrMagnitude < 0.01f) aim = transform.forward;
+        aim.Normalize();
+
+        transform.rotation = Quaternion.LookRotation(aim);
+        rb.rotation = transform.rotation;
+        shooter.Shoot(aim);
     }
 
     void FixedUpdate()
     {
         if (gameOver) return;
 
+        // камераға қатысты бағыт
         Vector3 camF = cam.forward; camF.y = 0; camF.Normalize();
         Vector3 camR = cam.right;   camR.y = 0; camR.Normalize();
         Vector3 dir = camF * move.y + camR * move.x;
@@ -156,116 +173,91 @@ public class Movement : MonoBehaviour
         rb.linearVelocity = new Vector3(dir.x * P.moveSpeed, rb.linearVelocity.y, dir.z * P.moveSpeed);
 
         if (dir.sqrMagnitude > 0.01f)
-            rb.MoveRotation(Quaternion.Slerp(rb.rotation,
-                Quaternion.LookRotation(dir), P.turnSpeed * Time.fixedDeltaTime));
+        {
+            Quaternion look = Quaternion.LookRotation(dir);
+            rb.MoveRotation(Quaternion.Slerp(rb.rotation, look, P.turnSpeed * Time.fixedDeltaTime));
+        }
     }
 
     void OnTriggerEnter(Collider other)
     {
         if (gameOver) return;
 
-        if (other.CompareTag("Coin"))
-        {
-            Destroy(other.gameObject);
+        if (other.CompareTag("Coin")) PickCoin(other.gameObject);
+        if (other.CompareTag("Exit")) TryExit();
+    }
 
-            coinsCollected++;
-            ShowCoins();
-            SaveSystem.AddCoin();
-            if (LevelRunner.Current != null) LevelRunner.Current.AddScore(GameConfig.Get().items.coinScore);
+    void PickCoin(GameObject coin)
+    {
+        Destroy(coin);
+        coinsCollected++;
+        ShowCoins();
 
-            AudioManager.Play(Sfx.Pickup);
-            Juice.Play(FxEvent.Pickup, other.transform.position);
+        SaveSystem.AddCoin();
+        if (LevelRunner.Current != null) LevelRunner.Current.AddScore(GameConfig.Get().items.coinScore);
+        AudioManager.Play(Sfx.Pickup);
+        Juice.Play(FxEvent.Pickup, coin.transform.position);
 
-            Debug.Log("Coins: " + coinsCollected + " / " + totalCoins);
+        if (coinsCollected >= coinsNeeded && gateAnimator != null)
+            gateAnimator.SetBool("Open", true);
+    }
 
-            if (coinsCollected >= coinsNeeded && gateAnimator != null)
-            {
-                gateAnimator.SetBool("Open", true);
-                Debug.Log("Gate Opened!");
-            }
-        }
+    void TryExit()
+    {
+        LevelRunner runner = LevelRunner.Current;
 
-        if (other.CompareTag("Exit"))
-        {
-            LevelRunner runner = LevelRunner.Current;
-            if (runner != null && !runner.ExitOpen)
-            {
-                if (messageRoutine != null) StopCoroutine(messageRoutine);
-                messageRoutine = StartCoroutine(ShowMessage("Kill all monsters first! " + runner.MonstersLeft + " left"));
-            }
-            else if (coinsCollected >= coinsNeeded)
-            {
-                Debug.Log("Level clear!");
-                if (LevelRunner.Current != null) LevelRunner.Current.Complete();   // score, save, next level
-                else SceneManager.LoadScene(GameConfig.Get().menuScene);
-            }
-            else
-            {
-                Debug.Log("Collect the coins first! " + coinsCollected + " / " + coinsNeeded);
-
-                if (messageRoutine != null)
-                    StopCoroutine(messageRoutine);
-
-                messageRoutine = StartCoroutine(
-                    ShowMessage("Collect all coins first!")
-                );
-            }
-        }
+        if (runner != null && !runner.ExitOpen)
+            Message("Kill all monsters first! " + runner.MonstersLeft + " left");
+        else if (coinsCollected < coinsNeeded)
+            Message("Collect all coins first!");
+        else if (runner != null)
+            runner.Complete();
+        else
+            SceneManager.LoadScene(GameConfig.Get().menuScene);
     }
 
     void OnCollisionEnter(Collision other)
     {
         if (other.gameObject.CompareTag("Enemy") && !gameOver)
-        {
-            gameOver = true;
-            Debug.Log("Game Over");
-            SaveSystem.AddDeath();
-            AudioManager.Play(Sfx.Lose);
-            Restart();
-        }
+            Lose();
     }
 
-    // LevelRunner calls this when the level is won: stop the player and show the result.
-    public void Finish(string message)
+    void Lose()
     {
-        EndGame(message);
+        gameOver = true;
+        SaveSystem.AddDeath();
+        AudioManager.Play(Sfx.Lose);
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
-    void EndGame(string message)
+    // деңгей өткенде LevelRunner шақырады
+    public void Finish(string message)
     {
         gameOver = true;
         winText.text = message;
-
         rb.linearVelocity = Vector3.zero;
-    }
-
-    void Restart()
-    {
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
     void ShowCoins()
     {
         LevelRunner runner = LevelRunner.Current;
         if (runner != null && runner.Level != null && runner.Level.goal != LevelGoal.CollectCoins)
-            coinText.text = runner.MonstersLeft.ToString();      // next to the skull icon: monsters left
+            coinText.text = runner.MonstersLeft.ToString();
         else
             coinText.text = coinsCollected + " / " + coinsNeeded;
     }
 
-    void OnDestroy()
+    void Message(string text)
     {
-        LevelRunner.MonstersChanged -= ShowCoins;
+        if (messageRoutine != null) StopCoroutine(messageRoutine);
+        messageRoutine = StartCoroutine(ShowMessage(text));
     }
 
-    System.Collections.IEnumerator ShowMessage(string message)
+    IEnumerator ShowMessage(string text)
     {
-        winText.text = message;
-
+        winText.text = text;
         yield return new WaitForSeconds(messageTime);
-
-        if (!gameOver)
-            winText.text = "";
+        if (!gameOver) winText.text = "";
     }
 
     public void GoToMenu()

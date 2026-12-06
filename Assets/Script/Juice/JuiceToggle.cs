@@ -1,8 +1,7 @@
 using UnityEngine;
 using TMPro;
 
-// "Effects: ON / OFF" button in the pause menu, for the before/after video on the phone.
-// (On PC the J key does the same.)
+// Пауза мәзіріндегі "Effects: ON / OFF" батырмасы.
 public class JuiceToggle : MonoBehaviour
 {
     public TMP_Text label;

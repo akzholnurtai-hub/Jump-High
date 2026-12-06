@@ -1,18 +1,17 @@
 using UnityEngine;
 
-// Shooter: Idle -> KeepDistance -> Aim -> Cooldown
-// Tests REACTION: step aside when the red laser appears.
+// Shooter (Spitter): Idle -> KeepDistance -> Aim -> Cooldown
+// Ойыншыдан алыс тұрады, қызыл лазермен нысанаға алып, сосын атады.
 public class ShooterAI : EnemyBase
 {
     enum State { Idle, KeepDistance, Aim, Cooldown }
 
     [Header("Shooter")]
-    [SerializeField] GameObject shotPrefab;               // Fireball prefab (a Hazard)
+    [SerializeField] GameObject shotPrefab;
     [SerializeField] Transform firePoint;
-    [SerializeField] LineRenderer laser;                  // red aim line = the warning
+    [SerializeField] LineRenderer laser;
 
-    const float HomeReach = 0.2f;                         // m, "back home"
-    const float MuzzleOffset = 0.8f;                      // m, if there is no firePoint
+    const float HomeReach = 0.2f;
 
     ShooterStats S => (ShooterStats)stats;
 
@@ -46,7 +45,10 @@ public class ShooterAI : EnemyBase
             case State.KeepDistance:
                 if (seesPlayer) TurnTowards(player.position, S.turnSpeed);
                 KeepDistance();
-                unseen = seesPlayer ? 0f : unseen + Time.deltaTime;
+
+                if (seesPlayer) unseen = 0f;
+                else unseen += Time.deltaTime;
+
                 if (unseen > S.loseTime) SetState(State.Idle);
                 else if (seesPlayer && timer >= S.reactionTime) SetState(State.Aim);
                 break;
@@ -54,7 +56,11 @@ public class ShooterAI : EnemyBase
             case State.Aim:
                 if (timer < S.aimTime - S.aimLock) TurnTowards(player.position, S.aimTurnSpeed);
                 UpdateLaser();
-                if (timer >= S.aimTime) { Fire(); SetState(State.Cooldown); }
+                if (timer >= S.aimTime)
+                {
+                    Fire();
+                    SetState(State.Cooldown);
+                }
                 break;
 
             case State.Cooldown:
@@ -78,26 +84,36 @@ public class ShooterAI : EnemyBase
         if (aiming) PlayWarn();
     }
 
+    // тым жақын болса шегінеді, тым алыс болса жақындайды
     void KeepDistance()
     {
         if (!seesPlayer) return;
+
         float d = DistanceToPlayer();
         Vector3 toPlayer = player.position - transform.position;
         float step = S.moveSpeed * Time.deltaTime;
 
         if (d < S.preferredDistance - S.distanceSlack)
-            MoveFlat(-toPlayer, step);                                     // too close: back off
+            MoveFlat(-toPlayer, step);
         else if (d > S.preferredDistance + S.distanceSlack && DistanceTo(home) < S.leash)
-            MoveFlat(toPlayer, step);                                      // too far: come closer
+            MoveFlat(toPlayer, step);
+    }
+
+    Vector3 MuzzlePos()
+    {
+        if (firePoint != null) return firePoint.position;
+        return transform.position + Vector3.up * EyeHeight;
     }
 
     void UpdateLaser()
     {
         if (laser == null) return;
-        Vector3 from = firePoint != null ? firePoint.position : transform.position + Vector3.up * EyeHeight;
+
+        Vector3 from = MuzzlePos();
         float len = S.viewRange;
         if (Physics.Raycast(from, transform.forward, out RaycastHit hit, S.viewRange, obstacleMask, QueryTriggerInteraction.Ignore))
             len = hit.distance;
+
         laser.SetPosition(0, from);
         laser.SetPosition(1, from + transform.forward * len);
     }
@@ -105,13 +121,17 @@ public class ShooterAI : EnemyBase
     void Fire()
     {
         if (shotPrefab == null) return;
-        Vector3 from = firePoint != null ? firePoint.position : transform.position + Vector3.up * EyeHeight + transform.forward * MuzzleOffset;
+
+        Vector3 from = MuzzlePos();
+        if (firePoint == null) from += transform.forward * 0.8f;
+
         GameObject shot = Instantiate(shotPrefab, from, Quaternion.LookRotation(transform.forward));
 
         Fireball fb = shot.GetComponent<Fireball>();
-        if (fb != null) fb.speed = S.shotSpeed;         // set before its Start() runs
+        if (fb != null) fb.speed = S.shotSpeed;
 
+        // оқ қабырғаға тисе жойылады
         ShotStopper stop = shot.AddComponent<ShotStopper>();
-        stop.walls = obstacleMask;                      // the shot does not fly through walls
+        stop.walls = obstacleMask;
     }
 }

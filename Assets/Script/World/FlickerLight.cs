@@ -1,10 +1,10 @@
 using UnityEngine;
 
-// A broken lamp in an abandoned building: mostly on, sometimes it blinks out for a moment.
+// Сынық шам: кейде жыпылықтап сөнеді.
 [RequireComponent(typeof(Light))]
 public class FlickerLight : MonoBehaviour
 {
-    [Range(0f, 1f)] public float blinkChance = 0.12f;   // chance of a short blackout at each change
+    [Range(0f, 1f)] public float blinkChance = 0.12f;
 
     Light lamp;
     float baseIntensity;

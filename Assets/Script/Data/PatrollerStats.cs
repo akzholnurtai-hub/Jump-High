@@ -1,5 +1,6 @@
 using UnityEngine;
 
+// Patroller (Ghoul) монстрының сандары.
 [CreateAssetMenu(fileName = "PatrollerStats", menuName = "Jump High/Enemy/Patroller")]
 public class PatrollerStats : EnemyStats
 {

@@ -1,15 +1,13 @@
 using UnityEngine;
 
-// Moving platform / moving block between two points.
-// "speed" is part of the map layout (each mover has its own);
-// LevelData.moverSpeedScale makes all movers of a level faster or slower.
+// Екі нүкте арасында жүретін платформа немесе блок.
 public class Patrol : MonoBehaviour
 {
-    const float ArriveDistance = 0.1f;   // m
+    const float ArriveDistance = 0.1f;
 
     public Transform pointA;
     public Transform pointB;
-    public float speed;                  // m/s for this mover, set in the scene
+    public float speed;
 
     Transform target;
 

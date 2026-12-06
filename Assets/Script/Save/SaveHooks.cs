@@ -1,15 +1,13 @@
 using UnityEngine;
 
-// Created by SaveSystem before the first scene and kept alive between scenes.
-// A phone app can be killed at any moment after it goes to the background,
-// so OnApplicationPause(true) is the last safe moment to write the file.
+// Сахналар арасында тірі тұрады және керек кезде файлды сақтайды.
+// Телефонда ойын фонға кеткенде (OnApplicationPause) міндетті түрде сақтаймыз.
 public class SaveHooks : MonoBehaviour
 {
-    const float SettleTime = 0.5f;   // s after the last settings change before writing (slider drags)
-
     void Update()
     {
-        if (SaveSystem.IsDirty && Time.unscaledTime - SaveSystem.LastChangeTime >= SettleTime)
+        // баптау өзгергеннен 0.5 с кейін жазамыз
+        if (SaveSystem.IsDirty && Time.unscaledTime - SaveSystem.LastChangeTime >= 0.5f)
             SaveSystem.Save();
     }
 

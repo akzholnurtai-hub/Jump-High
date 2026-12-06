@@ -1,5 +1,6 @@
 using UnityEngine;
 
+// Телефон экранының "қауіпсіз аймағына" UI-ды сыйғызады.
 [RequireComponent(typeof(RectTransform))]
 public class SafeArea : MonoBehaviour
 {

@@ -2,8 +2,7 @@ using UnityEngine;
 using TMPro;
 using UnityEngine.UI;
 
-// Settings panel: name, color, fullscreen, music on/off.
-// Every change goes into save.json (SaveSystem) and is written a moment later.
+// Баптаулар панелі: аты, түсі, толық экран, музыка.
 public class ProfileSettings : MonoBehaviour
 {
     public Toggle fullscreenToggle;
@@ -22,7 +21,7 @@ public class ProfileSettings : MonoBehaviour
         SaveSystem.Changed -= Show;
     }
 
-    // put the saved values into the UI without firing onValueChanged
+    // сақталған мәндерді UI-ға қоямыз
     void Show()
     {
         SettingsData s = SaveSystem.Settings;
@@ -41,7 +40,7 @@ public class ProfileSettings : MonoBehaviour
 
     public void SetMusic(bool isOn)
     {
-        SaveSystem.Settings.musicOn = isOn;            // off = MusicVol -80 dB in the mixer
+        SaveSystem.Settings.musicOn = isOn;
         SaveSystem.SettingsChanged();
     }
 

@@ -3,13 +3,11 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-// Level select in the Main Menu. Makes one button per LevelData in GameConfig
-// (add a level asset to the list -> a new button appears) and shows locked / unlocked
-// and the best score from the save file.
+// Басты мәзірдегі деңгей таңдау. GameConfig-тағы әр деңгейге бір батырма жасайды.
 public class LevelSelect : MonoBehaviour
 {
-    [SerializeField] Button template;          // hidden button, copied once per level
-    [SerializeField] Transform row;            // parent of the buttons (has a layout group)
+    [SerializeField] Button template;          // жасырын үлгі батырма
+    [SerializeField] Transform row;
     [SerializeField] TMP_Text totalText;
     [SerializeField] Color openColor = Color.white;
     [SerializeField] Color lockedColor = Color.gray;
@@ -87,7 +85,7 @@ public class LevelSelect : MonoBehaviour
 
     void Play(LevelData lvl)
     {
-        if (!SaveSystem.IsUnlocked(lvl.levelNumber)) return;   // a locked button is not clickable anyway
+        if (!SaveSystem.IsUnlocked(lvl.levelNumber)) return;
         LevelRunner.Load(lvl);
     }
 }

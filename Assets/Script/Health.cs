@@ -2,10 +2,10 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Max HP and the blink time come from PlayerStats, the death height from LevelData.
+// Ойыншының жүректері (HP), соққыдан кейінгі жыпылықтау және өлу.
 public class Health : MonoBehaviour
 {
-    public int hp;                       // current HP (HUDFx watches it)
+    public int hp;
     public int MaxHp => P.maxHp;
 
     static PlayerStats P => GameConfig.Get().player;
@@ -18,64 +18,63 @@ public class Health : MonoBehaviour
     void Start()
     {
         hp = MaxHp;
-
         renderers = GetComponentsInChildren<Renderer>();
-
         hud = FindAnyObjectByType<HUD>();
-        if (hud != null) hud.SetHearts(hp);
-
-        Debug.Log("HP: " + hp);
+        UpdateHearts();
     }
 
     void Update()
     {
+        // картадан құлап кетсе - өлім
         LevelData level = LevelRunner.CurrentLevel;
         if (level != null && transform.position.y < level.killHeight)
-            GameOver();
+            Die();
     }
 
     public void TakeDamage(int dmg)
     {
         if (invincible) return;
 
-        hp -= dmg;
-        if (hp < 0) hp = 0;
-        Debug.Log("OUCH! HP: " + hp);
+        hp = Mathf.Max(hp - dmg, 0);
         AudioManager.Play(Sfx.Hurt);
+        UpdateHearts();
 
-        if (hud != null) hud.SetHearts(hp);
-
-        if (hp <= 0)
+        if (hp == 0)
         {
-            GameOver();                  // the scene reloads at once: no burst that would show up in the new scene
+            Die();
             return;
         }
-        Juice.Play(FxEvent.PlayerHurt, transform.position + Vector3.up);   // red burst, strong shake, hit stop
+
+        Juice.Play(FxEvent.PlayerHurt, transform.position + Vector3.up);
         StartCoroutine(Invincibility());
     }
 
     public void Heal(int amount)
     {
         hp = Mathf.Min(hp + amount, MaxHp);
-        Debug.Log("HEAL! HP: " + hp);
         AudioManager.Play(Sfx.Heal);
+        UpdateHearts();
+    }
 
+    void UpdateHearts()
+    {
         if (hud != null) hud.SetHearts(hp);
     }
 
+    // соққыдан кейін біраз уақыт зақым алмайды және жыпылықтайды
     IEnumerator Invincibility()
     {
         invincible = true;
+        float step = P.blinkInterval > 0f ? P.blinkInterval : P.invincibleTime;
         bool visible = true;
-        float t = 0f;
-        while (t < P.invincibleTime)
+
+        for (float t = 0f; t < P.invincibleTime; t += step)
         {
             visible = !visible;
             SetVisible(visible);
-            float step = P.blinkInterval > 0f ? P.blinkInterval : P.invincibleTime;   // no endless loop on a 0
             yield return new WaitForSeconds(step);
-            t += step;
         }
+
         SetVisible(true);
         invincible = false;
     }
@@ -86,13 +85,12 @@ public class Health : MonoBehaviour
             if (r != null) r.enabled = v;
     }
 
-    void GameOver()
+    void Die()
     {
-        if (dead) return;               // count one death, not one per frame
+        if (dead) return;
         dead = true;
-        Debug.Log("GAME OVER");
         SaveSystem.AddDeath();
-        AudioManager.Play(Sfx.Lose);    // AudioManager lives between scenes, so the reload does not cut it
+        AudioManager.Play(Sfx.Lose);
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 }

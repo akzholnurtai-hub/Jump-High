@@ -1,8 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-// Drops random hazards (rocks, bombs, hearts) around itself.
-// When, how often and how wide: LevelData.hazards of the current level.
+// Аспаннан кездейсоқ тас, бомба, жүрек тастайды.
 public class Spawner : MonoBehaviour
 {
     public Hazard[] prefabs;
@@ -30,7 +29,7 @@ public class Spawner : MonoBehaviour
                 c.z + Random.Range(-w.area.y, w.area.y));
             Instantiate(pick, pos, Quaternion.identity);
 
-            if (Time.time >= nextRamp)                       // the rain gets faster over time
+            if (Time.time >= nextRamp)   // уақыт өте жиілейді
             {
                 interval = Mathf.Max(w.minInterval, interval * w.rampFactor);
                 nextRamp = Time.time + w.rampEvery;

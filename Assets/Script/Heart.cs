@@ -1,4 +1,5 @@
 
+// Жүрек: ойыншыға тисе HP қосады.
 public class Heart : Hazard
 {
     protected override float LifeTime => Items.pickupLifetime;

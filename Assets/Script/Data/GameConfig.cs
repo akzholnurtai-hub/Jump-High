@@ -1,8 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The one asset that knows all the other data assets.
-// It lives in Assets/Resources so any script can reach it with GameConfig.Get().
+// Басты баптау файлы. Resources ішінде, GameConfig.Get() арқылы аламыз.
 [CreateAssetMenu(fileName = "GameConfig", menuName = "Jump High/Game Config")]
 public class GameConfig : ScriptableObject
 {

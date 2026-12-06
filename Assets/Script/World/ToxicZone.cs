@@ -1,7 +1,6 @@
 using UnityEngine;
 
-// A toxic pool: hurts the player for as long as they stand in it (trap damage from ItemValues).
-// Health's invincibility time decides how often, so it is a hit about every second, not every frame.
+// Улы шалшық: ішінде тұрғанда зақым береді.
 [RequireComponent(typeof(Collider))]
 public class ToxicZone : MonoBehaviour
 {

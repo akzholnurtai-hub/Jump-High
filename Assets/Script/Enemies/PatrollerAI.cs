@@ -2,25 +2,25 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
-// Patroller: Patrol -> Chase -> Attack
-// Tests POSITIONING: stay out of the cone, use walls as cover.
+// Patroller (Ghoul): Patrol -> Chase -> Attack
+// Нүктелер бойымен жүреді, ойыншыны көрсе қуады, жақындаса соғады.
 [RequireComponent(typeof(NavMeshAgent))]
 public class PatrollerAI : EnemyBase
 {
     enum State { Patrol, Chase, Attack }
 
-    const float RepathTime = 0.2f;                        // s, new NavMesh path 5 times per second
-    const float WaypointReach = 0.4f;                     // m, "arrived" at a waypoint
+    const float RepathTime = 0.2f;
+    const float WaypointReach = 0.4f;
 
     [Header("Patroller")]
-    [SerializeField] Transform[] points;                  // waypoints placed in a scene by hand (optional)
+    [SerializeField] Transform[] points;
 
     PatrollerStats S => (PatrollerStats)stats;
-    readonly List<Vector3> route = new List<Vector3>();   // waypoint positions used at run time
+    readonly List<Vector3> route = new List<Vector3>();
 
     State state;
-    float timer;          // seconds in the current state (in Chase: since last seen)
-    int i;
+    float timer;
+    int point;
     bool struck;
     float repath;
     Vector3 lastSeen;
@@ -29,7 +29,8 @@ public class PatrollerAI : EnemyBase
     protected override void Awake()
     {
         base.Awake();
-        if (stats == null) return;                        // EnemyBase already logged it
+        if (stats == null) return;
+
         agent = GetComponent<NavMeshAgent>();
         agent.speed = S.patrolSpeed;
         agent.angularSpeed = S.turnSpeed;
@@ -42,11 +43,12 @@ public class PatrollerAI : EnemyBase
         SetState(State.Patrol);
     }
 
-    // Spawned from LevelData: waypoints come from the data, not from scene objects.
+    // нүктелер LevelData-дан келеді
     public override void Init(EnemyStats data, List<Vector3> waypoints)
     {
         base.Init(data, waypoints);
         if (stats == null) return;
+
         if (agent == null) agent = GetComponent<NavMeshAgent>();
         if (waypoints != null && waypoints.Count > 0)
         {
@@ -70,26 +72,35 @@ public class PatrollerAI : EnemyBase
                 break;
 
             case State.Chase:
-                if (seesPlayer) { timer = 0f; lastSeen = player.position; }
+                if (seesPlayer)
+                {
+                    timer = 0f;
+                    lastSeen = player.position;
+                }
                 GoTo(lastSeen, S.chaseSpeed);
+
                 if (seesPlayer && DistanceToPlayer() < S.attackRange) SetState(State.Attack);
                 else if (timer > S.loseTime) SetState(State.Patrol);
                 break;
 
-            case State.Attack:                                   // stands still: this is the warning
-                if (timer < S.windUp) TurnTowards(player.position, S.aimTurnSpeed);
+            case State.Attack:
+                // windUp уақыты ойыншыға бұрылады (қызыл түс - ескерту), сосын соғады
+                if (timer < S.windUp)
+                {
+                    TurnTowards(player.position, S.aimTurnSpeed);
+                }
                 else if (!struck)
                 {
                     struck = true;
                     ResetTint();
-                    if (DistanceToPlayer() <= S.hitRange) HitPlayer();   // stepping away during wind-up works
+                    if (DistanceToPlayer() <= S.hitRange) HitPlayer();
                 }
+
                 if (timer >= S.windUp + S.recovery) SetState(State.Chase);
                 break;
         }
     }
 
-    // the ONLY place where the state changes
     void SetState(State next)
     {
         state = next;
@@ -97,32 +108,39 @@ public class PatrollerAI : EnemyBase
         struck = false;
         repath = 0f;
         ShowState(next.ToString());
-
         SetWarning(next == State.Attack);
-        if (next == State.Attack) { Stop(); PlayWarn(); }
+
+        if (next == State.Attack)
+        {
+            Stop();
+            PlayWarn();
+        }
         if (next == State.Chase && player != null) lastSeen = player.position;
-        if (next == State.Patrol) i = NearestPoint();
+        if (next == State.Patrol) point = NearestPoint();
     }
 
     void Patrol()
     {
         if (route.Count == 0) return;
-        Vector3 target = route[i];
+
+        Vector3 target = route[point];
         GoTo(target, S.patrolSpeed);
+
         if (DistanceTo(target) < WaypointReach)
         {
-            i = (i + 1) % route.Count;     // next point, loop to 0
+            point = (point + 1) % route.Count;
             repath = 0f;
         }
     }
 
-    // NavMesh if it is baked, otherwise a straight walk that stops at walls
+    // NavMesh болса соны қолданамыз, болмаса тура жүреміз
     void GoTo(Vector3 target, float speed)
     {
         if (agent.enabled && agent.isOnNavMesh)
         {
             agent.isStopped = false;
             agent.speed = speed;
+
             repath -= Time.deltaTime;
             if (repath > 0f) return;
             repath = RepathTime;
@@ -137,17 +155,25 @@ public class PatrollerAI : EnemyBase
 
     void Stop()
     {
-        if (agent.enabled && agent.isOnNavMesh) { agent.isStopped = true; agent.ResetPath(); }
+        if (agent.enabled && agent.isOnNavMesh)
+        {
+            agent.isStopped = true;
+            agent.ResetPath();
+        }
     }
 
     int NearestPoint()
     {
-        if (route.Count == 0) return 0;
-        int best = 0; float bd = Mathf.Infinity;
+        int best = 0;
+        float bestDist = Mathf.Infinity;
         for (int k = 0; k < route.Count; k++)
         {
             float d = DistanceTo(route[k]);
-            if (d < bd) { bd = d; best = k; }
+            if (d < bestDist)
+            {
+                bestDist = d;
+                best = k;
+            }
         }
         return best;
     }

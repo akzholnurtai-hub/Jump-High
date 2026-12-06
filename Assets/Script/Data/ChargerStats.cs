@@ -1,5 +1,6 @@
 using UnityEngine;
 
+// Charger (Brute) монстрының сандары.
 [CreateAssetMenu(fileName = "ChargerStats", menuName = "Jump High/Enemy/Charger")]
 public class ChargerStats : EnemyStats
 {

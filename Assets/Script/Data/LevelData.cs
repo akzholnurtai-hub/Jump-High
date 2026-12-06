@@ -2,10 +2,9 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum LevelGoal { CollectCoins, DefeatBoss, KillAllMonsters }   // new values only at the end (saved as numbers)
+public enum LevelGoal { CollectCoins, DefeatBoss, KillAllMonsters }
 
-// One asset = one level. LevelRunner reads it when the scene starts:
-// time limit, goal, score rules, which enemies to spawn and where, falling hazards.
+// Бір деңгейдің баптаулары: уақыт, мақсат, ұпай, монстрлар қай жерде шығады.
 [CreateAssetMenu(fileName = "Level_01", menuName = "Jump High/Level Data")]
 public class LevelData : ScriptableObject
 {
@@ -31,7 +30,7 @@ public class LevelData : ScriptableObject
     [Header("Enemies (spawned by LevelRunner)")]
     public List<EnemySpawn> enemies = new List<EnemySpawn>();
 
-    [Header("Falling hazards (Spawner)")]
+    [Header("Falling hazards")]
     public HazardWave hazards = new HazardWave();
 }
 

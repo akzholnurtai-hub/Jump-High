@@ -1,5 +1,6 @@
 using UnityEngine;
 
+// Shooter (Spitter) монстрының сандары.
 [CreateAssetMenu(fileName = "ShooterStats", menuName = "Jump High/Enemy/Shooter")]
 public class ShooterStats : EnemyStats
 {

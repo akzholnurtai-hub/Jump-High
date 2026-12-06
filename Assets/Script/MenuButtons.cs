@@ -2,18 +2,16 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
-// Main Menu (and Win screen) buttons.
-// Music volume is kept in save.json (SaveSystem), not in PlayerPrefs.
-// Week 12: the music is played by AudioManager; the volume sliders are VolumeSlider components.
+// Басты мәзір мен Win сахнасының батырмалары.
 public class MenuButtons : MonoBehaviour
 {
     public GameObject mainMenuPanel;
     public GameObject settingsPanel;
     public GameObject helpPanel;
 
-    [Header("Week 11")]
-    public GameObject levelSelectPanel;   // PLAY opens it
-    public GameObject confirmPanel;       // "Reset all progress?" Yes / No
+    [Header("Level select")]
+    public GameObject levelSelectPanel;
+    public GameObject confirmPanel;
     public Slider volumeSlider;
 
     void Start()
@@ -24,24 +22,23 @@ public class MenuButtons : MonoBehaviour
         ShowOnly(mainMenuPanel);
         if (confirmPanel != null) confirmPanel.SetActive(false);
 
-        // show the saved settings without firing the "changed" events
-        SettingsData s = SaveSystem.Settings;
-        if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(s.musicVolume);
+        if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(SaveSystem.Settings.musicVolume);
     }
 
+    // тек бір панельді көрсетеміз
     void ShowOnly(GameObject panel)
     {
-        foreach (GameObject p in new[] { mainMenuPanel, settingsPanel, helpPanel, levelSelectPanel })
+        GameObject[] panels = { mainMenuPanel, settingsPanel, helpPanel, levelSelectPanel };
+        foreach (GameObject p in panels)
             if (p != null) p.SetActive(p == panel);
     }
 
     public void SetVolume(float value)
     {
         SaveSystem.Settings.musicVolume = value;
-        SaveSystem.SettingsChanged();                // -> AudioManager.ApplyVolumes (mixer, dB)                // saved a moment after the slider stops
+        SaveSystem.SettingsChanged();
     }
 
-    // PLAY: level select (locked / unlocked from the save file)
     public void Play()
     {
         if (levelSelectPanel != null)
@@ -49,19 +46,21 @@ public class MenuButtons : MonoBehaviour
             ShowOnly(levelSelectPanel);
             return;
         }
-        // no level select in this scene: continue from the last level the player may play
+
+        // деңгей таңдау жоқ болса - соңғы ойнаған деңгейден жалғастырамыз
         GameConfig cfg = GameConfig.Get();
         LevelData last = cfg.FindByNumber(SaveSystem.Data.lastLevel);
-        LevelRunner.Load(last != null && SaveSystem.IsUnlocked(last.levelNumber) ? last : cfg.FirstLevel);
+        if (last != null && SaveSystem.IsUnlocked(last.levelNumber)) LevelRunner.Load(last);
+        else LevelRunner.Load(cfg.FirstLevel);
     }
 
-    public void CloseLevelSelect()
-    {
-        ShowOnly(mainMenuPanel);
-    }
+    public void CloseLevelSelect() { ShowOnly(mainMenuPanel); }
+    public void Settings() { ShowOnly(settingsPanel); }
+    public void Back() { ShowOnly(mainMenuPanel); }
+    public void OpenHelp() { ShowOnly(helpPanel); }
+    public void CloseHelp() { ShowOnly(mainMenuPanel); }
 
-    // ---- reset progress, with an in-game confirm ----
-
+    // прогресті өшіру (алдымен сұрайды)
     public void AskReset()
     {
         if (confirmPanel != null) confirmPanel.SetActive(true);
@@ -69,7 +68,7 @@ public class MenuButtons : MonoBehaviour
 
     public void ConfirmReset()
     {
-        SaveSystem.ResetProgress();                  // writes save.json at once; LevelSelect refreshes itself
+        SaveSystem.ResetProgress();
         if (confirmPanel != null) confirmPanel.SetActive(false);
     }
 
@@ -85,26 +84,6 @@ public class MenuButtons : MonoBehaviour
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
 #endif
-    }
-
-    public void Settings()
-    {
-        ShowOnly(settingsPanel);
-    }
-
-    public void Back()
-    {
-        ShowOnly(mainMenuPanel);
-    }
-
-    public void OpenHelp()
-    {
-        ShowOnly(helpPanel);
-    }
-
-    public void CloseHelp()
-    {
-        ShowOnly(mainMenuPanel);
     }
 
     public void GoToMenu()

@@ -1,7 +1,6 @@
 using UnityEngine;
 
-// Every balance number of the player. Scripts read it while the game runs,
-// so a change in the Inspector works at once, even in Play mode.
+// Ойыншының барлық сандары.
 [CreateAssetMenu(fileName = "PlayerStats", menuName = "Jump High/Player Stats")]
 public class PlayerStats : ScriptableObject
 {

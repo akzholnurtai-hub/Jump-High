@@ -1,13 +1,11 @@
 using UnityEngine;
 
-// Numbers every enemy type has. PatrollerStats / ShooterStats / ChargerStats add their own.
-// One asset = one enemy type. The asset also knows the prefab, so a LevelData only says
-// "this type at this point" and LevelRunner can spawn it.
+// Барлық монстрларға ортақ сандар. Әр түр өз сандарын қосады.
 public abstract class EnemyStats : ScriptableObject
 {
     [Header("Type")]
     public string displayName;
-    [Tooltip("filled by Week11 > Setup")] public GameObject prefab;
+    public GameObject prefab;
 
     [Header("Body")]
     public int maxHp;

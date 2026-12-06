@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Added to the Shooter's projectile at runtime: the shot is destroyed when it touches a wall.
+// Spitter оғына қосылады: қабырғаға тисе оқ жойылады.
 public class ShotStopper : MonoBehaviour
 {
     public LayerMask walls;

@@ -6,20 +6,16 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using TMPro;
 
-// The one sound object of the game. Made before the first scene (like SaveSystem) and kept
-// alive with DontDestroyOnLoad, so:
-//  - the music does NOT restart when a level loads: the same track keeps playing;
-//    a different track (menu <-> level) comes in with a crossfade (no click);
-//  - a sound that starts right before a scene change (lose, win) is not cut off.
-// Every AudioSource goes through the AudioMixer: music -> Music/Soundtrack, the rest -> SFX.
-// Volumes: slider 0..1 -> decibels (Log10 x 20) -> exposed parameters MusicVol / SFXVol.
-// Pause: snapshot Paused (Soundtrack quieter + lowpass). Clips and numbers: Resources/SoundLibrary.
+// Ойынның барлық дыбысы осы жерден ойнайды.
+// Сахна ауысқанда жойылмайды (DontDestroyOnLoad), сондықтан музыка қайта басталмайды.
+// Музыка ауысқанда бірінен біріне ақырын өтеді (crossfade).
+// Дыбыс деңгейі AudioMixer арқылы децибелмен беріледі.
 public class AudioManager : MonoBehaviour
 {
     const string MusicParam = "MusicVol";
     const string SfxParam = "SFXVol";
-    public const float MinDb = -80f;           // the mixer's "silent"
-    const int PoolSize = 16;                   // SFX that can play at the same time
+    public const float MinDb = -80f;
+    const int PoolSize = 16;
 
     static AudioManager instance;
 
@@ -31,21 +27,23 @@ public class AudioManager : MonoBehaviour
     AudioMixerSnapshot normal;
     AudioMixerSnapshot paused;
 
-    readonly AudioSource[] music = new AudioSource[2];   // two, so one can fade out while the other fades in
+    // екі музыка көзі: біреуі сөніп жатқанда екіншісі қосылады
+    readonly AudioSource[] music = new AudioSource[2];
     int current;
     Coroutine fade;
 
-    AudioSource ui;                                      // UI clicks: still heard in the pause menu
+    AudioSource ui;
     readonly List<AudioSource> pool = new List<AudioSource>();
     int next;
 
+    // бірінші сахнадан бұрын өзі жасалады
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Boot()
     {
         SoundLibrary l = Resources.Load<SoundLibrary>("SoundLibrary");
         if (l == null)
         {
-            Debug.LogWarning("[Audio] Assets/Resources/SoundLibrary.asset is missing. Run Week12 > Setup Sound Pass.");
+            Debug.LogWarning("Resources/SoundLibrary.asset not found");
             return;
         }
         GameObject go = new GameObject("AudioManager");
@@ -59,24 +57,26 @@ public class AudioManager : MonoBehaviour
         lib = l;
         if (lib.mixer != null)
         {
-            lib.mixer.updateMode = AudioMixerUpdateMode.UnscaledTime;   // snapshots still move when timeScale = 0
+            lib.mixer.updateMode = AudioMixerUpdateMode.UnscaledTime;
             musicGroup = FindGroup("Soundtrack");
             if (musicGroup == null) musicGroup = FindGroup("Music");
             sfxGroup = FindGroup("SFX");
             normal = lib.mixer.FindSnapshot("Normal");
             paused = lib.mixer.FindSnapshot("Paused");
         }
-        else Debug.LogWarning("[Audio] SoundLibrary has no mixer. Sounds play, but the volume sliders do nothing.");
 
         for (int i = 0; i < music.Length; i++)
         {
-            music[i] = NewSource("Music " + (i == 0 ? "A" : "B"), musicGroup);
+            music[i] = NewSource("Music " + i, musicGroup);
             music[i].loop = true;
-            music[i].ignoreListenerPause = true;         // the pause menu pauses the game, not the music
+            music[i].ignoreListenerPause = true;   // паузада музыка тоқтамайды
         }
+
         ui = NewSource("UI", sfxGroup);
         ui.ignoreListenerPause = true;
-        for (int i = 0; i < PoolSize; i++) pool.Add(NewSource("SFX " + i, sfxGroup));
+
+        for (int i = 0; i < PoolSize; i++)
+            pool.Add(NewSource("SFX " + i, sfxGroup));
 
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
@@ -87,14 +87,23 @@ public class AudioManager : MonoBehaviour
         if (instance == this) instance = null;
     }
 
-    // The mixer ignores SetFloat in Awake, so the saved volumes are applied in Start.
-    // The first scene is set up here too: with "Enter Play Mode Options" (no scene reload)
-    // sceneLoaded is not called for it. If it was called, CrossfadeTo sees the same track and does nothing.
+    // миксер Awake-те SetFloat-ты қабылдамайды, сондықтан Start-та
     void Start()
+    {
+        SetupScene(SceneManager.GetActiveScene().name);
+    }
+
+    void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        SetPaused(false);
+        SetupScene(scene.name);
+    }
+
+    void SetupScene(string sceneName)
     {
         TidySceneSources();
         AddClickSounds();
-        CrossfadeTo(MusicFor(SceneManager.GetActiveScene().name));
+        CrossfadeTo(MusicFor(sceneName));
         ApplyVolumes();
     }
 
@@ -115,18 +124,7 @@ public class AudioManager : MonoBehaviour
         return s;
     }
 
-    // ------------------------------------------------------------------ scenes
-
-    void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        SetPaused(false);
-        TidySceneSources();
-        AddClickSounds();
-        CrossfadeTo(MusicFor(scene.name));
-        ApplyVolumes();
-    }
-
-    // Menu and Win get the menu track, every level from GameConfig gets the level track.
+    // мәзірде бір музыка, деңгейлерде басқа музыка
     AudioClip MusicFor(string sceneName)
     {
         GameConfig cfg = GameConfig.Get();
@@ -134,30 +132,38 @@ public class AudioManager : MonoBehaviour
         return isLevel ? lib.levelMusic : lib.menuMusic;
     }
 
-    // Safety net for scenes that were not set up with Week12 > Setup Sound Pass:
-    // an old "Music" source in the scene would play a second copy of the music,
-    // and a source with no mixer group would ignore the SFX slider.
+    // сахнадағы ескі музыка көзін өшіреміз, топсыз дыбыстарды SFX тобына қосамыз
     void TidySceneSources()
     {
         foreach (AudioSource s in FindObjectsByType<AudioSource>(FindObjectsInactive.Include))
         {
-            if (s.transform.IsChildOf(transform)) continue;                 // my own sources
+            if (s.transform.IsChildOf(transform)) continue;
+
             bool isMusic = s.name == "Music" || (s.clip != null && (s.clip == lib.menuMusic || s.clip == lib.levelMusic));
-            if (isMusic) { s.Stop(); s.enabled = false; }
-            else if (s.outputAudioMixerGroup == null) s.outputAudioMixerGroup = sfxGroup;
+            if (isMusic)
+            {
+                s.Stop();
+                s.enabled = false;
+            }
+            else if (s.outputAudioMixerGroup == null)
+            {
+                s.outputAudioMixerGroup = sfxGroup;
+            }
         }
     }
 
-    // Every button, toggle and dropdown clicks. Week12 setup adds ClickSound in the editor;
-    // this adds it to anything that was missed.
+    // барлық батырмаға басу дыбысын қосамыз
     static void AddClickSounds()
     {
         foreach (Selectable s in FindObjectsByType<Selectable>(FindObjectsInactive.Include))
-            if ((s is Button || s is Toggle || s is TMP_Dropdown) && s.GetComponent<ClickSound>() == null)
+        {
+            bool clickable = s is Button || s is Toggle || s is TMP_Dropdown;
+            if (clickable && s.GetComponent<ClickSound>() == null)
                 s.gameObject.AddComponent<ClickSound>();
+        }
     }
 
-    // ------------------------------------------------------------------ music
+    // ---------- музыка ----------
 
     public static void PlayMusic(AudioClip clip)
     {
@@ -166,15 +172,14 @@ public class AudioManager : MonoBehaviour
 
     void CrossfadeTo(AudioClip clip)
     {
-        AudioSource now = music[current];
         if (clip == null) return;
-        if (now.clip == clip && now.isPlaying) return;                      // same track: keep playing, no restart
+        AudioSource now = music[current];
+        if (now.clip == clip && now.isPlaying) return;   // сол музыка - қайта бастамаймыз
+
         if (fade != null) StopCoroutine(fade);
         fade = StartCoroutine(Crossfade(clip));
     }
 
-    // Equal-power crossfade: sin / cos curves keep the loudness even in the middle.
-    // Unscaled time, so it also works while the game is paused.
     IEnumerator Crossfade(AudioClip clip)
     {
         AudioSource from = music[current];
@@ -190,42 +195,44 @@ public class AudioManager : MonoBehaviour
         float time = Mathf.Max(0.01f, lib.crossfadeTime);
         for (float t = 0f; t < time; t += Time.unscaledDeltaTime)
         {
+            // sin/cos қисықтары - ортасында дыбыс төмендеп кетпейді
             float k = t / time;
             to.volume = Mathf.Sin(k * Mathf.PI * 0.5f);
             from.volume = fromStart * Mathf.Cos(k * Mathf.PI * 0.5f);
             yield return null;
         }
+
         to.volume = 1f;
         from.volume = 0f;
         from.Stop();
         fade = null;
     }
 
-    // ------------------------------------------------------------------ sound effects
+    // ---------- дыбыс эффектілері ----------
 
-    // 2D: player sounds, win / lose
+    // 2D дыбыс (ойыншы, жеңіс, жеңіліс)
     public static void Play(Sfx s)
     {
         if (instance != null) instance.PlayEvent(instance.lib.Get(s), false, Vector3.zero, instance.NextSource());
     }
 
-    // 3D at a point: enemies, boss
+    // 3D дыбыс белгілі бір нүктеде (монстрлар, босс)
     public static void PlayAt(Sfx s, Vector3 position)
     {
         if (instance != null) instance.PlayEvent(instance.lib.Get(s), true, position, instance.NextSource());
     }
 
-    // UI: plays even in the pause menu (AudioListener.pause does not stop it)
+    // UI дыбысы паузада да естіледі
     public static void PlayUI(Sfx s)
     {
         if (instance != null) instance.PlayEvent(instance.lib.Get(s), false, Vector3.zero, instance.ui);
     }
 
-    // Instead of AudioSource.PlayClipAtPoint, which makes a source with NO mixer group
-    // (it would ignore the SFX slider). For clips that belong to one object (bomb explosion).
+    // бөлек клип (мысалы бомба жарылысы), SFX тобы арқылы
     public static void PlayClipAt(AudioClip clip, Vector3 position, float volume = 1f)
     {
         if (instance == null || clip == null) return;
+
         AudioSource src = instance.NextSource();
         instance.Setup3D(src, true, position);
         src.clip = clip;
@@ -256,21 +263,26 @@ public class AudioManager : MonoBehaviour
         src.maxDistance = lib.maxDistance;
     }
 
-    // a free source; if all 16 are busy, the oldest one is reused
+    // бос дыбыс көзін аламыз, бәрі бос емес болса ең ескісін
     AudioSource NextSource()
     {
         for (int i = 0; i < pool.Count; i++)
         {
             AudioSource s = pool[(next + i) % pool.Count];
-            if (!s.isPlaying) { next = (next + i + 1) % pool.Count; return s; }
+            if (!s.isPlaying)
+            {
+                next = (next + i + 1) % pool.Count;
+                return s;
+            }
         }
         AudioSource oldest = pool[next];
         next = (next + 1) % pool.Count;
         return oldest;
     }
 
-    // ------------------------------------------------------------------ mixer
+    // ---------- миксер ----------
 
+    // паузада музыка тынышталады
     public static void SetPaused(bool isPaused)
     {
         if (instance == null) return;
@@ -278,19 +290,20 @@ public class AudioManager : MonoBehaviour
         if (snap != null) snap.TransitionTo(instance.lib.pauseFadeTime);
     }
 
-    // Settings -> mixer. Called at start, on every scene and when a slider moves.
     public static void ApplyVolumes()
     {
         if (instance == null || instance.lib.mixer == null) return;
+
         SettingsData s = SaveSystem.Settings;
-        instance.lib.mixer.SetFloat(MusicParam, s.musicOn ? ToDb(s.musicVolume) : MinDb);
+        float musicDb = s.musicOn ? ToDb(s.musicVolume) : MinDb;
+        instance.lib.mixer.SetFloat(MusicParam, musicDb);
         instance.lib.mixer.SetFloat(SfxParam, ToDb(s.sfxVolume));
     }
 
-    // The ear hears loudness in decibels, not in a straight line: half the slider = -6 dB, not "half".
-    // 1 -> 0 dB, 0.5 -> -6 dB, 0.1 -> -20 dB, 0 -> -80 dB (silent; Log10(0) would be minus infinity).
+    // слайдер 0..1 -> децибел. 1 = 0 dB, 0.5 = -6 dB, 0 = -80 dB (тыныш)
     public static float ToDb(float linear)
     {
-        return linear > 0.0001f ? Mathf.Log10(linear) * 20f : MinDb;
+        if (linear <= 0.0001f) return MinDb;
+        return Mathf.Log10(linear) * 20f;
     }
 }

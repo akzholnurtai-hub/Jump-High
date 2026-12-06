@@ -1,9 +1,8 @@
+using System.Collections.Generic;
 using UnityEngine;
 
-// White hit flash on a monster. Its materials use the HitFlashLit Shader Graph
-// (Assets/Shaders/HitFlashLit.shadergraph), which mixes Base Color towards Flash Color by _FlashAmount
-// and adds the same color to Emission, so Bloom makes the hit glow.
-// _FlashAmount is set with a MaterialPropertyBlock: no new material per hit, nothing to clean up.
+// Оқ тигенде монстр бір сәт ақ болып жарқ етеді.
+// Материалы HitFlashLit шейдерінде, біз тек _FlashAmount мәнін өзгертеміз.
 [DisallowMultipleComponent]
 public class HitFlash : MonoBehaviour
 {
@@ -15,18 +14,20 @@ public class HitFlash : MonoBehaviour
 
     void Awake()
     {
-        // only renderers whose shader has _FlashAmount (skips the state label, aim lines...)
-        var list = new System.Collections.Generic.List<Renderer>();
+        // тек _FlashAmount бар материалдарды аламыз
+        List<Renderer> list = new List<Renderer>();
         foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
             if (r.sharedMaterial != null && r.sharedMaterial.HasProperty(FlashAmount)) list.Add(r);
+
         rends = list.ToArray();
         block = new MaterialPropertyBlock();
-        enabled = false;                          // Update runs only while a flash fades
+        enabled = false;
     }
 
     public void Flash()
     {
         if (!Juice.Enabled || rends.Length == 0) return;
+
         JuiceConfig cfg = JuiceConfig.Get();
         duration = cfg != null ? cfg.flashTime : 0.1f;
         timeLeft = duration;
@@ -36,13 +37,16 @@ public class HitFlash : MonoBehaviour
 
     void Update()
     {
-        timeLeft -= Time.unscaledDeltaTime;       // real time: the flash is seen during the hit stop too
+        timeLeft -= Time.unscaledDeltaTime;
         float k = duration > 0f ? Mathf.Clamp01(timeLeft / duration) : 0f;
-        Apply(k * k);                             // fast fall-off: a "pop", not a fade
+        Apply(k * k);
         if (timeLeft <= 0f) enabled = false;
     }
 
-    void OnDisable() { if (rends != null) Apply(0f); }
+    void OnDisable()
+    {
+        if (rends != null) Apply(0f);
+    }
 
     void Apply(float amount)
     {

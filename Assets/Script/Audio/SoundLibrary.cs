@@ -2,28 +2,25 @@ using System;
 using UnityEngine;
 using UnityEngine.Audio;
 
-// Every sound event of the game.
+// Ойындағы барлық дыбыс түрлері
 public enum Sfx { Jump, Hurt, Pickup, Heal, Shoot, EnemyWindUp, BossWindUp, EnemyHit, EnemyDeath, UIClick, Win, Lose }
 
-// All clips, volumes and audio numbers live here, not in code (same idea as GameConfig).
-// The asset is Assets/Resources/SoundLibrary.asset, so AudioManager finds it with Resources.Load.
+// Барлық дыбыс файлдары мен баптаулары. Resources/SoundLibrary.asset
 [CreateAssetMenu(fileName = "SoundLibrary", menuName = "Jump High/Sound Library")]
 public class SoundLibrary : ScriptableObject
 {
-    [Header("Mixer: Master > Music > Soundtrack, Master > SFX; snapshots Normal / Paused")]
     public AudioMixer mixer;
 
     [Header("Music")]
-    public AudioClip menuMusic;                                  // MainMenu and Win
-    public AudioClip levelMusic;                                 // every level in GameConfig
-    [Tooltip("s, old track fades out while the new one fades in")] public float crossfadeTime = 1f;
-    [Tooltip("s, Normal <-> Paused snapshot")] public float pauseFadeTime = 0.3f;
+    public AudioClip menuMusic;
+    public AudioClip levelMusic;
+    public float crossfadeTime = 1f;
+    public float pauseFadeTime = 0.3f;
 
-    [Header("3D sounds (enemies, boss)")]
-    [Range(0f, 1f), Tooltip("0 = 2D, 1 = full 3D. A bit of 2D so a wind-up off screen is still heard")]
-    public float spatialBlend = 0.7f;
-    [Tooltip("m, full volume inside this distance")] public float minDistance = 6f;
-    [Tooltip("m, quietest at this distance")] public float maxDistance = 40f;
+    [Header("3D sounds")]
+    [Range(0f, 1f)] public float spatialBlend = 0.7f;
+    public float minDistance = 6f;
+    public float maxDistance = 40f;
 
     [Header("Sound events")]
     public SoundEvent jump = new SoundEvent();
@@ -60,33 +57,31 @@ public class SoundLibrary : ScriptableObject
     }
 }
 
-// One sound event: 1-3 alternative clips + a random pitch, so a sound heard 5 times in a row
-// does not sound like a robot.
+// Бір дыбыс: бірнеше нұсқа + кездейсоқ биіктік (бірдей естілмеуі үшін)
 [Serializable]
 public class SoundEvent
 {
     public AudioClip[] clips = new AudioClip[0];
     [Range(0f, 1f)] public float volume = 1f;
-    [Tooltip("random pitch between these two (1 = normal)")] public float minPitch = 0.92f;
+    public float minPitch = 0.92f;
     public float maxPitch = 1.08f;
 
     [NonSerialized] int last = -1;
 
-    // a random clip, but not the same one twice in a row
+    // кездейсоқ клип, бірақ қатарынан екі рет бірдей емес
     public AudioClip Pick()
     {
         if (clips == null || clips.Length == 0) return null;
         if (clips.Length == 1) return clips[0];
-        int i;
-        if (last < 0 || last >= clips.Length) i = UnityEngine.Random.Range(0, clips.Length);
-        else
-        {
-            i = UnityEngine.Random.Range(0, clips.Length - 1);   // one of the others...
-            if (i >= last) i++;                                  // ...by skipping the last one
-        }
+
+        int i = UnityEngine.Random.Range(0, clips.Length);
+        if (i == last) i = (i + 1) % clips.Length;
         last = i;
         return clips[i];
     }
 
-    public float RandomPitch() => UnityEngine.Random.Range(minPitch, maxPitch);
+    public float RandomPitch()
+    {
+        return UnityEngine.Random.Range(minPitch, maxPitch);
+    }
 }

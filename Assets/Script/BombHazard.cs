@@ -1,10 +1,8 @@
 using UnityEngine;
 
-// Falls, waits (fuse), explodes. Numbers in ItemValues.
+// Бомба: құлайды, біраз күтеді, сосын жарылады.
 public class BombHazard : Hazard
 {
-    const float FxLifetime = 3f;         // s the explosion effect object lives (visual only)
-
     public GameObject explosionPrefab;
     public AudioClip explodeClip;
 
@@ -15,6 +13,7 @@ public class BombHazard : Hazard
 
     protected override void OnCollisionEnter(Collision c)
     {
+        // ойыншының үстіне түссе - бірден зақым
         if (c.gameObject.CompareTag("Player"))
         {
             base.OnCollisionEnter(c);
@@ -22,6 +21,7 @@ public class BombHazard : Hazard
             return;
         }
 
+        // жерге түссе - таймер қосылады
         if (!armed)
         {
             armed = true;
@@ -33,12 +33,15 @@ public class BombHazard : Hazard
     {
         if (Items.bombBlastRadius > 0f)
         {
-            Collider[] hits = Physics.OverlapSphere(transform.position, Items.bombBlastRadius);
-            foreach (Collider col in hits)
+            foreach (Collider col in Physics.OverlapSphere(transform.position, Items.bombBlastRadius))
             {
                 if (!col.CompareTag("Player")) continue;
                 Health h = col.GetComponentInParent<Health>();
-                if (h != null) { h.TakeDamage(Items.bombBlastDamage); break; }
+                if (h != null)
+                {
+                    h.TakeDamage(Items.bombBlastDamage);
+                    break;
+                }
             }
         }
         PlayFx();
@@ -50,9 +53,8 @@ public class BombHazard : Hazard
         if (explosionPrefab != null)
         {
             GameObject fx = Instantiate(explosionPrefab, transform.position, Quaternion.identity);
-            Destroy(fx, FxLifetime);
+            Destroy(fx, 3f);
         }
-        if (explodeClip != null)
-            AudioManager.PlayClipAt(explodeClip, transform.position);     // through the SFX group
+        if (explodeClip != null) AudioManager.PlayClipAt(explodeClip, transform.position);
     }
 }

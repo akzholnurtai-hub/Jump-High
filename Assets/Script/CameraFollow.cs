@@ -2,36 +2,37 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
-// Third-person camera you turn yourself (like a shooter):
-//  PC: move the mouse (the cursor is hidden/locked; click the game to lock, Esc = pause and free cursor)
-//  Phone: swipe anywhere that is not a button or the joystick
+// Үшінші тұлғадан камера.
+// Компьютерде тышқанмен, телефонда экранды сырғытып бұрамыз.
 public class CameraFollow : MonoBehaviour
 {
     public Transform target;
-    public Vector3 offset = new Vector3(0f, 4f, -7f);   // start position relative to the player
-    public float smooth = 12f;                          // how softly it follows the player
+    public Vector3 offset = new Vector3(0f, 4f, -7f);
+    public float smooth = 12f;
 
     [Header("Look")]
-    public float mouseSensitivity = 0.12f;              // degrees per pixel
-    public float touchSensitivity = 0.2f;               // degrees per pixel
+    public float mouseSensitivity = 0.12f;
+    public float touchSensitivity = 0.2f;
     public bool invertY = false;
-    public float minPitch = -5f, maxPitch = 65f;        // degrees, down / up limits
-    public bool lockCursor = true;                      // PC: hide and lock the cursor while playing
+    public float minPitch = -5f, maxPitch = 65f;
+    public bool lockCursor = true;
 
     [Header("Walls")]
-    public LayerMask obstacleMask;                      // walls between camera and player
+    public LayerMask obstacleMask;
 
     float yaw, pitch, distance;
     Vector3 lookPoint;
-    int lookTouch = -1;                                 // id of the finger that turns the camera
+    int lookTouch = -1;   // камераны бұрап жатқан саусақтың id-і
     readonly List<RaycastResult> uiHits = new List<RaycastResult>();
 
     void Start()
     {
         if (target == null) return;
 
-        Vector3 o = offset - Vector3.up * 1.2f;         // from the look point to the camera
+        // offset-тен бастапқы бұрыштар мен қашықтықты табамыз
+        Vector3 o = offset - Vector3.up * 1.2f;
         distance = o.magnitude;
         pitch = Mathf.Atan2(o.y, new Vector2(o.x, o.z).magnitude) * Mathf.Rad2Deg;
         yaw = Mathf.Atan2(-o.x, -o.z) * Mathf.Rad2Deg;
@@ -44,7 +45,7 @@ public class CameraFollow : MonoBehaviour
     {
         if (target == null) return;
 
-        // paused (Time.timeScale = 0): give the cursor back so menu buttons work
+        // пауза кезінде курсорды босатамыз
         if (Time.timeScale == 0f)
         {
             if (Cursor.lockState == CursorLockMode.Locked) Lock(false);
@@ -52,44 +53,51 @@ public class CameraFollow : MonoBehaviour
             return;
         }
 
-        Vector2 d = Vector2.zero;
+        Vector2 delta = MouseDelta() + TouchDelta();
 
-        // ---- mouse ----
-        Mouse mouse = Mouse.current;
-        if (mouse != null && Touchscreen.current == null)
-        {
-            if (lockCursor && Cursor.lockState != CursorLockMode.Locked &&
-                mouse.leftButton.wasPressedThisFrame && !OverUI(mouse.position.ReadValue()))
-                Lock(true);
-
-            if (!lockCursor || Cursor.lockState == CursorLockMode.Locked)
-                d += mouse.delta.ReadValue() * mouseSensitivity;
-        }
-
-        // ---- touch swipe ----
-        Touchscreen ts = Touchscreen.current;
-        if (ts != null)
-        {
-            foreach (var t in ts.touches)
-            {
-                int id = t.touchId.ReadValue();
-                var phase = t.phase.ReadValue();
-
-                if (lookTouch < 0 && phase == UnityEngine.InputSystem.TouchPhase.Began && !OverUI(t.position.ReadValue()))
-                    lookTouch = id;
-
-                if (id != lookTouch) continue;
-
-                if (phase == UnityEngine.InputSystem.TouchPhase.Moved)
-                    d += t.delta.ReadValue() * touchSensitivity;
-                else if (phase == UnityEngine.InputSystem.TouchPhase.Ended || phase == UnityEngine.InputSystem.TouchPhase.Canceled)
-                    lookTouch = -1;
-            }
-        }
-
-        yaw += d.x;
-        pitch += invertY ? d.y : -d.y;
+        yaw += delta.x;
+        pitch += invertY ? delta.y : -delta.y;
         pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
+    }
+
+    Vector2 MouseDelta()
+    {
+        Mouse mouse = Mouse.current;
+        if (mouse == null || Touchscreen.current != null) return Vector2.zero;
+
+        // ойынды басқанда курсор қайта жасырылады
+        if (lockCursor && Cursor.lockState != CursorLockMode.Locked &&
+            mouse.leftButton.wasPressedThisFrame && !OverUI(mouse.position.ReadValue()))
+            Lock(true);
+
+        if (!lockCursor || Cursor.lockState == CursorLockMode.Locked)
+            return mouse.delta.ReadValue() * mouseSensitivity;
+        return Vector2.zero;
+    }
+
+    Vector2 TouchDelta()
+    {
+        Touchscreen ts = Touchscreen.current;
+        if (ts == null) return Vector2.zero;
+
+        Vector2 d = Vector2.zero;
+        foreach (var t in ts.touches)
+        {
+            int id = t.touchId.ReadValue();
+            TouchPhase phase = t.phase.ReadValue();
+
+            // батырма емес жерге қойылған саусақ камераны бұрайды
+            if (lookTouch < 0 && phase == TouchPhase.Began && !OverUI(t.position.ReadValue()))
+                lookTouch = id;
+
+            if (id != lookTouch) continue;
+
+            if (phase == TouchPhase.Moved)
+                d += t.delta.ReadValue() * touchSensitivity;
+            else if (phase == TouchPhase.Ended || phase == TouchPhase.Canceled)
+                lookTouch = -1;
+        }
+        return d;
     }
 
     void LateUpdate()
@@ -102,19 +110,22 @@ public class CameraFollow : MonoBehaviour
         Vector3 back = rot * Vector3.back;
         float dist = distance;
 
-        // a wall behind the player: pull the camera in front of it
+        // артта қабырға болса, камера жақындайды
         if (obstacleMask.value != 0 &&
             Physics.SphereCast(lookPoint, 0.3f, back, out RaycastHit hit, distance, obstacleMask, QueryTriggerInteraction.Ignore))
             dist = Mathf.Max(hit.distance - 0.1f, 0.6f);
 
-        // Juice: screen shake is added on top, so the follow itself stays smooth
+        // экран дірілі үстіне қосылады
         transform.position = lookPoint + back * dist + rot * Juice.ShakeOffset;
         transform.rotation = rot * Quaternion.Euler(0f, 0f, Juice.ShakeRoll);
     }
 
-    Vector3 LookTarget() { return target.position + Vector3.up * 1.2f; }
+    Vector3 LookTarget()
+    {
+        return target.position + Vector3.up * 1.2f;
+    }
 
-    // true if the screen point is over a button, the joystick or another UI element
+    // экрандағы нүкте UI элементінің үстінде ме
     bool OverUI(Vector2 screenPos)
     {
         if (EventSystem.current == null) return false;
@@ -130,5 +141,8 @@ public class CameraFollow : MonoBehaviour
         Cursor.visible = !on;
     }
 
-    void OnDisable() { Lock(false); }
+    void OnDisable()
+    {
+        Lock(false);
+    }
 }

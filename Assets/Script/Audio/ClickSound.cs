@@ -2,9 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-// Put on a Button, Toggle or Dropdown: it plays the UI click sound.
-// A component (not a listener added from code) is copied by Instantiate, so the
-// level buttons that LevelSelect makes from a template click too.
+// Батырма басылғанда шерту дыбысы шығады.
 [DisallowMultipleComponent]
 public class ClickSound : MonoBehaviour
 {
