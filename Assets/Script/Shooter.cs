@@ -1,7 +1,9 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Pool;
 
 // Ойыншының қаруы. Үш түрі бар: Single (бір оқ), Spread (желпуіш), Burst (қатарынан).
+// Оқтар ObjectPool-дан алынады: әр атқанда Instantiate/Destroy жоқ, сондықтан GC Alloc жоқ.
 public class Shooter : MonoBehaviour
 {
     public enum Pattern { Single, Spread, Burst }
@@ -11,6 +13,43 @@ public class Shooter : MonoBehaviour
     static PlayerStats P => GameConfig.Get().player;
 
     float nextShot;
+    ObjectPool<Bullet> pool;
+    Transform poolRoot;
+
+    void Start()
+    {
+        if (!P.useBulletPool || bulletPrefab == null) return;
+
+        poolRoot = new GameObject("[Bullet Pool]").transform;
+        pool = new ObjectPool<Bullet>(
+            createFunc: CreateBullet,
+            actionOnGet: b => b.gameObject.SetActive(true),
+            actionOnRelease: b => b.gameObject.SetActive(false),
+            actionOnDestroy: b => { if (b != null) Destroy(b.gameObject); },
+            collectionCheck: false,
+            defaultCapacity: P.poolPrewarm,
+            maxSize: 100);
+
+        // деңгей басында оқтарды алдын ала жасаймыз - ойын кезінде тоқтап қалмас үшін
+        Bullet[] warm = new Bullet[P.poolPrewarm];
+        for (int i = 0; i < warm.Length; i++) warm[i] = pool.Get();
+        foreach (Bullet b in warm) pool.Release(b);
+    }
+
+    void OnDestroy()
+    {
+        pool?.Clear();
+        if (poolRoot != null) Destroy(poolRoot.gameObject);
+    }
+
+    Bullet CreateBullet()
+    {
+        GameObject go = Instantiate(bulletPrefab, poolRoot);
+        go.SetActive(false);
+        Bullet b = go.GetComponent<Bullet>();
+        b.SetPool(pool);
+        return b;
+    }
 
     public void Shoot(Vector3 dir)
     {
@@ -51,15 +90,10 @@ public class Shooter : MonoBehaviour
         // оқ ойыншының ішінде пайда болмауы үшін сәл алдына шығарамыз
         Vector3 pos = transform.position + dir * 0.8f;
         Quaternion rot = Quaternion.LookRotation(dir);
-
-        GameObject go = Instantiate(bulletPrefab, pos, rot);
         Juice.Play(FxEvent.Muzzle, pos + Vector3.up * 0.1f, rot);
 
-        Bullet b = go.GetComponent<Bullet>();
-        if (b != null)
-        {
-            b.speed = P.bulletSpeed;
-            b.lifeTime = P.bulletLifetime;
-        }
+        // пул бар болса - пулдан, жоқ болса (салыстыру үшін) - ескіше Instantiate
+        Bullet b = pool != null ? pool.Get() : Instantiate(bulletPrefab).GetComponent<Bullet>();
+        if (b != null) b.Fire(pos, rot, P.bulletSpeed, P.bulletLifetime);
     }
 }

@@ -1,0 +1,9 @@
+GC Alloc: bullet pool OFF vs ON (Unity Editor, Stage1, 30 shots per second for 6 s)
+
+                         pool OFF (before)   pool ON (after)
+GC alloc, all frames     8.5 MB              6.6 MB   (-23%)
+max in one frame         168 KB              88 KB    (-47%)
+
+Measured with Release > GC Alloc test (Assets/Editor/GcProof.cs).
+The Editor itself allocates every frame, so the numbers include that noise.
+Final proof: Profiler screenshots (CPU Usage + GC Alloc column) with Use Bullet Pool OFF and ON.

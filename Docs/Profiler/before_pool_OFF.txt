@@ -1,0 +1,9 @@
+before_pool_OFF
+frames 353, shots 176
+spawn GC alloc total bytes 0
+spawn GC alloc per shot bytes 0
+spawn GC alloc max one shot bytes 0
+whole frame (editor incl.) total bytes 8510280
+GC alloc per shot bytes 48353
+frames with GC alloc 353
+max in one frame bytes 167762

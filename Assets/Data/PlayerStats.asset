@@ -26,3 +26,5 @@ MonoBehaviour:
   spreadAngle: 12
   burstCount: 3
   burstDelay: 0.08
+  useBulletPool: 1
+  poolPrewarm: 20

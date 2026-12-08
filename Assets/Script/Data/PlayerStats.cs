@@ -23,4 +23,9 @@ public class PlayerStats : ScriptableObject
     [Tooltip("degrees between Spread bullets")] public float spreadAngle;
     [Tooltip("bullets in one Burst")] public int burstCount;
     [Tooltip("s between Burst bullets")] public float burstDelay;
+
+    [Header("Bullet pool")]
+    [Tooltip("ON: bullets are reused (ObjectPool). OFF: Instantiate/Destroy every shot, for the Profiler comparison")]
+    public bool useBulletPool = true;
+    [Tooltip("bullets made at level start")] public int poolPrewarm = 20;
 }

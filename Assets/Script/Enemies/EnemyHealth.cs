@@ -29,10 +29,11 @@ public class EnemyHealth : MonoBehaviour
 
     void OnTriggerEnter(Collider other)
     {
-        if (other.GetComponent<Bullet>() == null) return;
+        Bullet bullet = other.GetComponent<Bullet>();
+        if (bullet == null || !bullet.Flying) return;
 
         Vector3 hitPoint = other.ClosestPoint(transform.position + Vector3.up * BodyHeight);
-        Destroy(other.gameObject);
+        bullet.Despawn();             // оқ пулға қайтады
         TakeHit(hitPoint, other.transform.forward);
     }
 

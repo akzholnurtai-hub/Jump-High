@@ -102,9 +102,10 @@ public class Boss : MonoBehaviour
 
     void OnTriggerEnter(Collider other)
     {
-        if (dead || other.GetComponent<Bullet>() == null) return;
+        Bullet bullet = other.GetComponent<Bullet>();
+        if (dead || bullet == null || !bullet.Flying) return;
 
-        Destroy(other.gameObject);
+        bullet.Despawn();             // оқ пулға қайтады
         hp--;
         hpBar.value = hp;
 
