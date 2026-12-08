@@ -98,3 +98,10 @@ InitTestScene*.unity*
 .vscode/
 /[Aa]ssets/_Recovery/
 /[Aa]ssets/_Recovery.meta
+
+# Release: signing keys and builds never go to the repository
+*.keystore
+*.jks
+keystore*.properties
+*.aab
+*.apk
