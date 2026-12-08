@@ -80,7 +80,7 @@ public class LevelRunner : MonoBehaviour
 
         yield return null;
         if (hud != null && !finished)
-            hud.ShowMessage(level.levelNumber + ". " + level.displayName + "   " + GoalText());
+            hud.ShowMessage(level.levelNumber + ". " + LevelName(level) + "   " + GoalText());
     }
 
     void SpawnEnemies()
@@ -109,14 +109,21 @@ public class LevelRunner : MonoBehaviour
         MonstersChanged?.Invoke();
 
         if (MonstersLeft == 0 && level != null && level.goal == LevelGoal.KillAllMonsters && !finished && hud != null)
-            hud.ShowMessage("All monsters down! Run to the exit!");
+            hud.ShowMessage(Loc.T("msg.all_down"));
     }
 
     string GoalText()
     {
-        if (level.goal == LevelGoal.DefeatBoss) return "Defeat the boss!";
-        if (level.goal == LevelGoal.KillAllMonsters) return "Kill all monsters, then reach the exit!";
-        return "Collect the coins!";
+        if (level.goal == LevelGoal.DefeatBoss) return Loc.T("msg.goal_boss");
+        if (level.goal == LevelGoal.KillAllMonsters) return Loc.T("msg.goal_kill");
+        return Loc.T("msg.goal_coins");
+    }
+
+    // деңгей аты таңдалған тілде (кесте: level.1, level.2 ...)
+    public static string LevelName(LevelData lvl)
+    {
+        string key = "level." + lvl.levelNumber;
+        return Loc.Has(key) ? Loc.T(key) : lvl.displayName;
     }
 
     public void AddScore(int points)
@@ -140,9 +147,9 @@ public class LevelRunner : MonoBehaviour
         {
             Juice.Play(FxEvent.Win, player.transform.position + Vector3.up * 1.5f);
 
-            string text = "LEVEL CLEAR!\nScore " + Score;
-            if (newBest) text += "   NEW BEST!";
-            else text += "   Best " + SaveSystem.BestScore(level.levelNumber);
+            string text = Loc.F("msg.level_clear", Score);
+            if (newBest) text += "   " + Loc.T("msg.new_best");
+            else text += "   " + Loc.F("msg.best", SaveSystem.BestScore(level.levelNumber));
             player.Finish(text);
         }
 

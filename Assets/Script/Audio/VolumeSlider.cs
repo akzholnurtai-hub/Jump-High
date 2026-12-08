@@ -10,7 +10,6 @@ public class VolumeSlider : MonoBehaviour
 
     public Channel channel;
     public TMP_Text label;
-    public string title = "Music";
 
     Slider slider;
     float lastPreview;
@@ -28,11 +27,13 @@ public class VolumeSlider : MonoBehaviour
         Show();
         slider.onValueChanged.AddListener(Changed);
         SaveSystem.Changed += Show;
+        Loc.Changed += Show;
     }
 
     void OnDestroy()
     {
         SaveSystem.Changed -= Show;
+        Loc.Changed -= Show;
     }
 
     float Saved()
@@ -67,8 +68,9 @@ public class VolumeSlider : MonoBehaviour
     {
         if (label == null) return;
 
+        string title = Loc.T(channel == Channel.Music ? "sound.music" : "sound.sfx");
         float db = AudioManager.ToDb(value);
-        if (db <= AudioManager.MinDb) label.text = title + "   off";
+        if (db <= AudioManager.MinDb) label.text = title + "   " + Loc.T("sound.off");
         else label.text = title + "   " + db.ToString("0") + " dB";
     }
 }

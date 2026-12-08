@@ -1,0 +1,76 @@
+# key	kk	ru	en
+game.title	JUMP HIGH	JUMP HIGH	JUMP HIGH
+menu.play	ОЙНАУ	ИГРАТЬ	PLAY
+menu.settings	Баптаулар	Настройки	Settings
+menu.howto	Қалай ойнау керек	Как играть	How to play
+menu.quit	Шығу	Выход	Quit
+menu.back	Артқа	Назад	Back
+menu.menu	Мәзір	Меню	Menu
+menu.reset	Прогресті өшіру	Сбросить прогресс	Reset progress
+menu.reset_confirm	БАРЛЫҚ ПРОГРЕСТІ ӨШІРУ КЕРЕК ПЕ?
+
+<size=60%>Ашық деңгейлер, рекордтар, тиындар мен өлімдер өшіріледі. Баптаулар қалады.</size>	СБРОСИТЬ ВЕСЬ ПРОГРЕСС?
+
+<size=60%>Открытые уровни, рекорды, монеты и смерти будут удалены. Настройки останутся.</size>	RESET ALL PROGRESS?
+
+<size=60%>Unlocked levels, best scores, coins and deaths will be deleted. Settings stay.</size>
+menu.yes_reset	Иә, өшіру	Да, сбросить	Yes, reset
+menu.no	Жоқ	Нет	No
+menu.select_level	ДЕҢГЕЙДІ ТАҢДА	ВЫБОР УРОВНЯ	SELECT LEVEL
+menu.name	Атың…	Твоё имя…	Your name…
+menu.fullscreen	Толық экран	Весь экран	Fullscreen
+menu.music_on	Музыка	Музыка	Music
+menu.language	Тіл	Язык	Language
+menu.privacy	Құпиялылық саясаты	Конфиденциальность	Privacy policy
+menu.stats	Рекорд: {0}     Тиындар: {1}     Өлім: {2}	Рекорд: {0}     Монеты: {1}     Смерти: {2}	Best score: {0}     Coins: {1}     Deaths: {2}
+menu.help	<b><color=#FF8C1A>МАҚСАТ</color></b>  5 қараусыз қалған жерді құбыжықтардан тазарт. Барлығы өлгенде шығуға жүгір. Соңғы деңгейде боссты жең.
+
+<b><color=#FF8C1A>БАСҚАРУ</color></b>  Джойстик: жүру.  СЕКІРУ: секіру.  АТУ: ату.  II: пауза.
+
+Сенде 3 жүрек және шектеулі уақыт бар. Жүрек жинасаң, емделесің. Өлсең, қысқа жарнама көріп, әр деңгейде бір рет тірілуге болады.	<b><color=#FF8C1A>ЦЕЛЬ</color></b>  Очисти 5 заброшенных мест от монстров. Когда все повержены, беги к выходу. На последнем уровне победи босса.
+
+<b><color=#FF8C1A>УПРАВЛЕНИЕ</color></b>  Джойстик: ходьба.  ПРЫЖОК: прыжок.  ОГОНЬ: стрельба.  II: пауза.
+
+У тебя 3 сердца и ограниченное время. Собирай сердца, чтобы лечиться. Если погибнешь, посмотри короткую рекламу и вернись в бой (один раз за уровень).	<b><color=#FF8C1A>GOAL</color></b>  Clear 5 abandoned places of monsters. When all of them are down, run to the exit. In the last stage, defeat the boss.
+
+<b><color=#FF8C1A>CONTROLS</color></b>  Joystick: move.  JUMP: jump.  FIRE: shoot.  II: pause.
+
+You have 3 hearts and a time limit. Pick up hearts to heal. If you die, watch a short ad to come back (once per level).
+color.red	Қызыл	Красный	Red
+color.blue	Көк	Синий	Blue
+color.green	Жасыл	Зелёный	Green
+level.1	Өлі көше	Мёртвая улица	Dead Street
+level.2	Тот басқан зауыт	Ржавый завод	Rust Factory
+level.3	Метро туннелі	Тоннель метро	Metro Tunnel
+level.4	Елес аурухана	Больница-призрак	Ghost Hospital
+level.5	Құбыжық ұясы	Логово монстров	Monster Lair
+level.locked	ЖАБЫҚ	ЗАКРЫТО	LOCKED
+hud.time	Уақыт: {0}	Время: {0}	Time: {0}
+hud.fire	АТУ	ОГОНЬ	FIRE
+hud.jump	СЕКІРУ	ПРЫЖОК	JUMP
+hud.boss	БОСС	БОСС	BOSS
+hud.paused	ПАУЗА	ПАУЗА	PAUSED
+hud.resume	Жалғастыру	Продолжить	Resume
+hud.restart	Қайта бастау	Заново	Restart
+fx.on	Эффектілер: ҚОСУЛЫ	Эффекты: ВКЛ	Effects: ON
+fx.off	Эффектілер: ӨШІК	Эффекты: ВЫКЛ	Effects: OFF
+sound.music	Музыка	Музыка	Music
+sound.sfx	Дыбыстар	Звуки	SFX
+sound.off	өшік	выкл	off
+msg.goal_boss	Боссты жең!	Победи босса!	Defeat the boss!
+msg.goal_kill	Барлық құбыжықты өлтір де, шығуға жет!	Убей всех монстров и доберись до выхода!	Kill all monsters, then reach the exit!
+msg.goal_coins	Тиындарды жина!	Собери монеты!	Collect the coins!
+msg.all_down	Құбыжықтар бітті! Шығуға жүгір!	Монстров больше нет! Беги к выходу!	All monsters down! Run to the exit!
+msg.kill_first	Алдымен құбыжықтарды өлтір! {0} қалды	Сначала убей монстров! Осталось: {0}	Kill all monsters first! {0} left
+msg.coins_first	Алдымен тиындарды жина!	Сначала собери монеты!	Collect all coins first!
+msg.level_clear	ДЕҢГЕЙ ӨТІЛДІ!
+Ұпай {0}	УРОВЕНЬ ПРОЙДЕН!
+Очки {0}	LEVEL CLEAR!
+Score {0}
+msg.new_best	ЖАҢА РЕКОРД!	НОВЫЙ РЕКОРД!	NEW BEST!
+msg.best	Рекорд {0}	Рекорд {0}	Best {0}
+win.victory	ЖЕҢІС!	ПОБЕДА!	VICTORY!
+death.title	СЕН ҚАЗА ТАПТЫҢ	ТЫ ПОГИБ	YOU DIED
+death.revive	Жарнама көріп тірілу	Реклама: ожить	Watch ad: revive
+death.ad_loading	Жарнама жүктелуде…	Реклама загружается…	Ad is loading…
+death.revive_used	Тірілу қолданылды	Уже использовано	Revive used

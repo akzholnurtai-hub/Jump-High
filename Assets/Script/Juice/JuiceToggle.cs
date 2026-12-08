@@ -9,15 +9,20 @@ public class JuiceToggle : MonoBehaviour
     void OnEnable()
     {
         Juice.Changed += Refresh;
+        Loc.Changed += Refresh;
         Refresh();
     }
 
-    void OnDisable() { Juice.Changed -= Refresh; }
+    void OnDisable()
+    {
+        Juice.Changed -= Refresh;
+        Loc.Changed -= Refresh;
+    }
 
     public void Toggle() { Juice.Toggle(); }
 
     void Refresh()
     {
-        if (label != null) label.text = Juice.Enabled ? "Effects: ON" : "Effects: OFF";
+        if (label != null) label.text = Loc.T(Juice.Enabled ? "fx.on" : "fx.off");
     }
 }

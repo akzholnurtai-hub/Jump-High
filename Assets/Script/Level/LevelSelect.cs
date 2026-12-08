@@ -26,11 +26,13 @@ public class LevelSelect : MonoBehaviour
     {
         Build();
         SaveSystem.Changed += Refresh;
+        Loc.Changed += Refresh;
     }
 
     void OnDestroy()
     {
         SaveSystem.Changed -= Refresh;
+        Loc.Changed -= Refresh;
     }
 
     void OnEnable()
@@ -73,14 +75,13 @@ public class LevelSelect : MonoBehaviour
             if (e.image != null) e.image.color = open ? openColor : lockedColor;
             if (e.label != null)
                 e.label.text = open
-                    ? n + "\n<size=55%>" + e.level.displayName + "\nBest " + SaveSystem.BestScore(n) + "</size>"
-                    : n + "\n<size=55%>LOCKED</size>";
+                    ? n + "\n<size=55%>" + LevelRunner.LevelName(e.level) + "\n" + Loc.F("msg.best", SaveSystem.BestScore(n)) + "</size>"
+                    : n + "\n<size=55%>" + Loc.T("level.locked") + "</size>";
         }
 
         if (totalText != null)
-            totalText.text = "Best score: " + SaveSystem.Data.bestScore +
-                             "     Coins: " + SaveSystem.Data.totalCoins +
-                             "     Deaths: " + SaveSystem.Data.deaths;
+            totalText.text = Loc.F("menu.stats", SaveSystem.Data.bestScore,
+                                   SaveSystem.Data.totalCoins, SaveSystem.Data.deaths);
     }
 
     void Play(LevelData lvl)

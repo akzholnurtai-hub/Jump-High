@@ -37,6 +37,7 @@ public class SettingsData
     public bool fullscreen;
     public string playerName;
     public int playerColor;
+    public string language;     // "kk", "ru" немесе "en" (бос болса - телефонның тілі)
 
     public SettingsData Copy()
     {

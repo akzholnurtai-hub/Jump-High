@@ -120,7 +120,7 @@ public class Movement : MonoBehaviour
         }
 
         if (float.IsInfinity(timeLeft)) timerText.text = "";
-        else timerText.text = "Time: " + Mathf.CeilToInt(timeLeft);
+        else timerText.text = Loc.F("hud.time", Mathf.CeilToInt(timeLeft));
     }
 
     // биіктен құлап түскенде шаң шығады
@@ -207,9 +207,9 @@ public class Movement : MonoBehaviour
         LevelRunner runner = LevelRunner.Current;
 
         if (runner != null && !runner.ExitOpen)
-            Message("Kill all monsters first! " + runner.MonstersLeft + " left");
+            Message(Loc.F("msg.kill_first", runner.MonstersLeft));
         else if (coinsCollected < coinsNeeded)
-            Message("Collect all coins first!");
+            Message(Loc.T("msg.coins_first"));
         else if (runner != null)
             runner.Complete();
         else

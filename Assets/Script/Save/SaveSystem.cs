@@ -254,6 +254,7 @@ public static class SaveSystem
         }
         s.sfxVolume = Mathf.Clamp01(s.sfxVolume);
         if (s.playerName == null) s.playerName = "";
+        if (s.language == null) s.language = "";
         s.playerColor = Mathf.Max(0, s.playerColor);
 
         d.totalCoins = Mathf.Max(0, d.totalCoins);
