@@ -225,9 +225,24 @@ public class Movement : MonoBehaviour
     void Lose()
     {
         gameOver = true;
+        Health health = GetComponent<Health>();
+        if (health != null)
+        {
+            health.Kill();          // өлу панелі (жарнама көріп тірілу) сонда
+            return;
+        }
+
         SaveSystem.AddDeath();
         AudioManager.Play(Sfx.Lose);
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
+    // тірілгенде Health шақырады. Уақыт біткен болса 30 секунд қосамыз
+    public void Revive()
+    {
+        gameOver = false;
+        if (timeLeft < 30f) timeLeft = 30f;
+        rb.linearVelocity = Vector3.zero;
     }
 
     // деңгей өткенде LevelRunner шақырады

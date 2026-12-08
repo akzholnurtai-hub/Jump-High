@@ -27,7 +27,8 @@ public class PauseMenu : MonoBehaviour
 
     void OnApplicationPause(bool appPaused)
     {
-        if (appPaused && !paused) Pause();
+        // жарнама ашылғанда да қолданба "паузаға" кетеді - ол кезде пауза мәзірін ашпаймыз
+        if (appPaused && !paused && !AdsManager.ShowingAd && Time.timeScale > 0f) Pause();
     }
 
     public void Pause()

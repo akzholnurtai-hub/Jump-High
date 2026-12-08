@@ -14,10 +14,12 @@ public class Health : MonoBehaviour
     bool dead;
     Renderer[] renderers;
     HUD hud;
+    Vector3 startPos;
 
     void Start()
     {
         hp = MaxHp;
+        startPos = transform.position;
         renderers = GetComponentsInChildren<Renderer>();
         hud = FindAnyObjectByType<HUD>();
         UpdateHearts();
@@ -27,7 +29,7 @@ public class Health : MonoBehaviour
     {
         // картадан құлап кетсе - өлім
         LevelData level = LevelRunner.CurrentLevel;
-        if (level != null && transform.position.y < level.killHeight)
+        if (!dead && level != null && transform.position.y < level.killHeight)
             Die();
     }
 
@@ -85,12 +87,44 @@ public class Health : MonoBehaviour
             if (r != null) r.enabled = v;
     }
 
+    // уақыт біткенде Movement шақырады
+    public void Kill()
+    {
+        Die();
+    }
+
     void Die()
     {
         if (dead) return;
         dead = true;
         SaveSystem.AddDeath();
         AudioManager.Play(Sfx.Lose);
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+
+        // өлу панелі болса - сонда (жарнама көріп тірілуге болады), болмаса деңгей қайта басталады
+        if (DeathScreen.Instance != null) DeathScreen.Instance.Show(this);
+        else SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    // Rewarded жарнамадан кейін DeathScreen шақырады: толық жүректер және біраз уақыт қорғаныс
+    public void Revive()
+    {
+        dead = false;
+        hp = MaxHp;
+        UpdateHearts();
+
+        // картадан құлаған болса - бастапқы орынға қайтарамыз
+        LevelData level = LevelRunner.CurrentLevel;
+        if (level != null && transform.position.y < level.killHeight + 1f)
+        {
+            Rigidbody rb = GetComponent<Rigidbody>();
+            if (rb != null) rb.linearVelocity = Vector3.zero;
+            transform.position = startPos;
+        }
+
+        Movement m = GetComponent<Movement>();
+        if (m != null) m.Revive();
+
+        StopAllCoroutines();
+        StartCoroutine(Invincibility());
     }
 }

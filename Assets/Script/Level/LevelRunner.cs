@@ -160,7 +160,12 @@ public class LevelRunner : MonoBehaviour
     {
         yield return new WaitForSecondsRealtime(GameConfig.Get().levelEndDelay);
 
-        if (level.nextLevel != null) Load(level.nextLevel);
+        // деңгейлер арасында Interstitial (3 минутта бір реттен жиі емес), сосын келесі деңгей
+        if (level.nextLevel != null)
+        {
+            LevelData next = level.nextLevel;
+            AdsManager.ShowInterstitial(() => Load(next));
+        }
         else SceneManager.LoadScene(GameConfig.Get().winScene);
     }
 
