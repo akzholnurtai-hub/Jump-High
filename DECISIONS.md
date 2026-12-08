@@ -51,3 +51,15 @@
 ## Clean-up
 
 2026-12-06 Removed old scenes (Level1–3, Level_Enemies), unused materials and animations, and the one-time setup tools. Only the APK build tool is left in `Assets/Editor`. Simplified the scripts and wrote short comments in Kazakh.
+
+## Week 14–15 · Release Sprint
+
+2026-12-04 Ads: Google Mobile Ads 11.7.0 from OpenUPM, and only Google's test IDs (banner, interstitial, rewarded, test App ID). Real unit IDs go in only after the store review, never for testing.
+2026-12-04 Rewarded ad = revive on the death panel. The revive happens only after the user-earned-reward callback; closing the ad early leaves the panel open. The two callbacks can come in any order, so the revive waits for both "reward earned" and "ad closed".
+2026-12-05 Interstitial only in `LevelRunner.LoadNext` (between stages) and at least 180 s after the last one. Banner only in MainMenu and Win, hidden in stages.
+2026-12-05 When an ad opens, Android pauses the app, and `PauseMenu.OnApplicationPause` opened the pause panel on top of the death panel. Now it skips this while `AdsManager.ShowingAd` is true.
+2026-12-05 Localization: one table `Resources/Localization/strings.txt` (key, kk, ru, en). My first file was `.tsv`, but Unity does not import `.tsv` as a TextAsset, so every text showed its key. Renamed to `.txt`.
+2026-12-05 LiberationSans has no ә ғ қ ң ө ұ ү һ і. Switched every text to Noto Sans (SIL OFL) and turned on auto size, because Russian and Kazakh words are longer than English ones.
+2026-12-06 Bullets: `ObjectPool<Bullet>` in Shooter, 20 made at stage start, returned to the pool on hit or after their lifetime. `useBulletPool` switch in PlayerStats so I can record GC Alloc with and without the pool.
+2026-12-07 Signing: keystore and passwords in `D:/unity/keys`, outside the repo; `ReleaseBuilder` reads them at build time and clears the passwords from PlayerSettings after the build. `.gitignore` blocks keystores, AAB and APK files.
+2026-12-07 Shots always flew where the camera looked, so after turning back the player still shot forward (and was snapped back to the camera direction). Now `Movement.TryShoot` aims along the move direction, or the body facing when standing still.

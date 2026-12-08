@@ -105,16 +105,34 @@ Monsters see with distance → angle → raycast, walk on a NavMesh and never us
 - All numbers in `Assets/Resources/JuiceConfig.asset`
 - On-screen FPS counter (bottom centre); **J** or Pause → **Effects ON / OFF** for the before/after video
 
+## Release sprint (weeks 14–15)
+**A · Ads + privacy** (`Assets/Script/Ads`)
+- Google Mobile Ads 11.7.0 (OpenUPM) with **Google's test IDs only** (`AdsManager.cs`, test App ID in `Assets/GoogleMobileAds/Resources`)
+- Banner: only in MainMenu and Win. Interstitial: only between stages, at least 180 s apart. Rewarded: on the death panel, "Watch ad: revive" — full hearts, once per stage, given only after the user-earned-reward callback
+- Privacy policy (kk/ru/en): [Docs/privacy-policy.html](Docs/privacy-policy.html) → https://akzholnurtai-hub.github.io/Jump-High/privacy-policy.html, also opened from Settings → Privacy policy
+
+**B · Signed build + performance**
+- `Build → Android AAB (store)` / `Build → Android APK (test)` in `Assets/Editor/ReleaseBuilder.cs`: IL2CPP, ARM64, version name + version code, signed
+- Keystore and passwords live in `D:/unity/keys/` — outside the repository; `*.keystore`, `*.jks`, `keystore*.properties`, `*.aab`, `*.apk` are in `.gitignore`
+- Player bullets come from a `UnityEngine.Pool.ObjectPool` (`Shooter.cs`, `Bullet.cs`), 20 made at stage start. `PlayerStats → Use Bullet Pool` OFF = old Instantiate/Destroy, for the Profiler GC Alloc before/after
+
+**C · Store page + kz/ru/en**
+- All UI text in `Assets/Resources/Localization/strings.txt` (key, kk, ru, en). `Loc.T(key)` in code, `LocalizedText` on UI objects, language buttons in Settings, saved in save.json
+- Font: Noto Sans (`Assets/Fonts`, SIL OFL) — has ә ғ қ ң ө ұ ү һ і
+- Store draft: [Docs/Store](Docs/Store) — texts (`listing.md`), icon 512, feature graphic 1024×500, screenshots, `store-listing.pdf`
+- `Release → Setup scenes` wires fonts, translations, language buttons and the death panel; `Release → Store screenshots` renders the shots
+
 ## Project structure
 | Folder | What is inside |
 |---|---|
 | `Assets/Scenes` | MainMenu, Win, `Stages/Stage1..5` |
-| `Assets/Script` | all game scripts (player, enemies, level, save, audio, juice) |
+| `Assets/Script` | all game scripts (player, enemies, level, save, audio, juice, ads, localization) |
 | `Assets/Data` | ScriptableObject assets with every balance number |
-| `Assets/Resources` | GameConfig, SoundLibrary, JuiceConfig |
+| `Assets/Resources` | GameConfig, SoundLibrary, JuiceConfig, Localization/strings.txt |
 | `Assets/Prefabs` | bullets, hazards, monsters, FX |
-| `Assets/Editor` | `ApkBuilder.cs` (Build → Android APK) |
-| `Docs` | GDD and stage screenshots |
+| `Assets/Editor` | `ReleaseBuilder.cs` (signed AAB / APK), `ReleaseSetup.cs`, `StoreShots.cs` |
+| `Assets/Fonts` | Noto Sans (Kazakh letters) + OFL license |
+| `Docs` | GDD, stage screenshots, privacy policy, store page draft |
 
 ## Other assets
 | Asset | Source | License |
@@ -122,10 +140,13 @@ Monsters see with distance → angle → raycast, walk on a NavMesh and never us
 | Hero model, Idle / Run / Jump animations | Mixamo (Adobe) | free to use in games |
 | Monsters and stages | built from Unity primitives | own work |
 | Particle textures, skull HUD icon | own | own work, CC0 |
-| Font LiberationSans | TextMesh Pro | SIL Open Font License |
+| Font Noto Sans | Google Noto fonts | SIL Open Font License 1.1 |
+| Google Mobile Ads Unity plugin | Google (OpenUPM) | Apache 2.0 |
 
 ## Docs
 - Game Design Document: [Docs/Jump High - GDD.pdf](Docs/Jump%20High%20-%20GDD.pdf)
 - Stage screenshots: [Docs/Stages](Docs/Stages)
-- Script map: [ScriptMap.md](ScriptMap.md)
+- Script map: [ScriptMap.png](ScriptMap.png)
 - Dev log: [DECISIONS.md](DECISIONS.md)
+- Privacy policy: [Docs/privacy-policy.html](Docs/privacy-policy.html)
+- Store page draft: [Docs/Store](Docs/Store)
