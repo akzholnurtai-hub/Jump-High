@@ -150,10 +150,13 @@ public class Movement : MonoBehaviour
         bool cursorLocked = Cursor.lockState == CursorLockMode.Locked;
         if (onUI && !fireButton && !cursorLocked) return;
 
-        // камера қараған жаққа атамыз
-        Vector3 aim = cam.forward;
-        aim.y = 0f;
+        // ойыншы қай жаққа жүріп бара жатса, сол жаққа атамыз (артқа бұрылса - артқа).
+        // Тұрып тұрса - денесі қараған жаққа.
+        Vector3 camF = cam.forward; camF.y = 0f; camF.Normalize();
+        Vector3 camR = cam.right;   camR.y = 0f; camR.Normalize();
+        Vector3 aim = camF * move.y + camR * move.x;
         if (aim.sqrMagnitude < 0.01f) aim = transform.forward;
+        aim.y = 0f;
         aim.Normalize();
 
         transform.rotation = Quaternion.LookRotation(aim);
